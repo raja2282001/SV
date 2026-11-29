@@ -44,6 +44,7 @@ export const CategorySlider: React.FC<CategorySliderProps> = ({ categories, onSe
       )}
 
       <Swiper
+        key={categories.map(category => category.id).join(':')}
         modules={[A11y, Autoplay]}
         onSwiper={swiper => { swiperRef.current = swiper; }}
         slidesPerView={Math.min(categoryCount, 2.3)}
