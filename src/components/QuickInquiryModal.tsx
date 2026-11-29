@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../context/StoreContext';
 
 export const QuickInquiryModal: React.FC = () => {
@@ -8,6 +8,17 @@ export const QuickInquiryModal: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [volume, setVolume] = useState('1 unit / Walk-in');
   const [note, setNote] = useState('');
+
+  useEffect(() => {
+    if (!inquiryModal.isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [inquiryModal.isOpen]);
 
   if (!inquiryModal.isOpen) return null;
 
@@ -41,7 +52,7 @@ export const QuickInquiryModal: React.FC = () => {
       onClick={closeInquiryModal}
     >
       <div
-        className="bg-white max-w-lg w-full rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#dce9ff]"
+        className="bg-white max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl shadow-2xl flex flex-col border border-[#dce9ff]"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 bg-[#eff4ff] border-b border-[#dce9ff]">

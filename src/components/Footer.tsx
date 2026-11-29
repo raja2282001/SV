@@ -5,7 +5,7 @@ export const Footer: React.FC = () => {
   const { setActiveView, storeConfig, openInquiryModal } = useStore();
 
   return (
-    <footer className="w-full bg-white shadow-[0_-1px_8px_rgba(0,0,0,0.04)] pt-10 pb-6 border-t border-[#e5eeff]">
+    <footer className="w-full bg-white shadow-[0_-1px_8px_rgba(0,0,0,0.04)] pt-10 pb-6 max-[1024px]:pb-24 border-t border-[#e5eeff]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex flex-col gap-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-8">
           {/* Brand & Address Column */}

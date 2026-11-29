@@ -1,8 +1,19 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useStore } from '../context/StoreContext';
 
 export const ProductDetailModal: React.FC = () => {
   const { detailProduct, setDetailProduct, storeConfig, openInquiryModal } = useStore();
+
+  useEffect(() => {
+    if (!detailProduct) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [detailProduct]);
 
   if (!detailProduct) return null;
 
@@ -19,7 +30,7 @@ export const ProductDetailModal: React.FC = () => {
       onClick={() => setDetailProduct(null)}
     >
       <div
-        className="bg-white max-w-2xl w-full rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#dce9ff]"
+        className="bg-white max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl shadow-2xl flex flex-col border border-[#dce9ff]"
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Top Bar */}
