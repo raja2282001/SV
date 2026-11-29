@@ -1418,11 +1418,28 @@ export const AdminView: React.FC = () => {
                 onChange={e => setNewCatDescription(e.target.value)}
                 className="w-full p-2 bg-[#eff4ff] text-[#0b1c30] font-['Plus_Jakarta_Sans'] text-xs rounded border border-[#dce9ff] focus:outline-none"
               />
+              <div>
+                <label
+                  htmlFor="category-image-url"
+                  className="font-['Space_Grotesk'] text-[11px] text-[#45464d] uppercase font-bold block mb-1"
+                >
+                  Category Image URL
+                </label>
+                <input
+                  id="category-image-url"
+                  type="url"
+                  placeholder="Paste an image URL or upload an image"
+                  value={newCatImage}
+                  onChange={event => setNewCatImage(event.target.value)}
+                  className="w-full p-2 bg-[#eff4ff] text-[#0b1c30] font-['Plus_Jakarta_Sans'] text-xs rounded border border-[#dce9ff] focus:outline-none"
+                />
+              </div>
               <label className="flex flex-col gap-2 font-['Space_Grotesk'] text-xs font-bold text-[#0b1c30]">
-                Category Image
+                Or upload an image
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
+                  aria-label="Upload category image"
                   disabled={isUploadingCategoryImage}
                   onChange={event => {
                     const file = event.target.files?.[0];

@@ -45,133 +45,134 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* HERO SECTION */}
-      <section className="w-full relative overflow-hidden bg-white pb-10 border-b border-[#e5eeff]">
-        <div
-          className="absolute inset-0 opacity-[0.03] pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(#000000 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
-        ></div>
-
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 flex flex-col gap-6 relative z-10">
-          {/* Authority Badge */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#eff4ff] text-[#0b1c30] font-['Space_Grotesk'] text-[11px] rounded-full tracking-wider uppercase font-bold border border-[#dce9ff]">
-              <span className="material-symbols-outlined text-[14px] text-[#855300]">
-                verified_user
+      <section
+        className="w-full relative flex items-center overflow-hidden border-b border-[#1b3150]"
+        style={{
+          backgroundImage: "linear-gradient(rgba(7, 22, 43, 0.88), rgba(7, 22, 43, 0.84)), url('/assets/aistudio/SV%20Copiers%20Xerox%20&%20Stationery%20Banner.png')",
+          backgroundPosition: 'center',
+          backgroundSize: 'cover',
+          minHeight: '37.5vw',
+        }}
+      >
+        <div className="w-full max-w-[1440px] mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-12 relative z-10">
+          <div className="w-full min-h-[37.5vw] flex flex-col justify-center gap-6">
+            {/* Authority Badge */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 font-['Space_Grotesk'] text-[11px] font-bold uppercase tracking-wider text-white">
+                <span className="material-symbols-outlined text-[14px] text-[#fea619]">
+                  verified_user
+                </span>
+                Authorized Printing, Stationery & Xerox Centre in Ahmedabad
               </span>
-              Authorized Printing, Stationery & Xerox Centre in Ahmedabad
-            </span>
-            <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#c6c6cd]"></span>
-            <span className="text-[#45464d] font-['Space_Grotesk'] text-[11px] uppercase tracking-wider font-semibold">
-              Nana Chiloda • New Shahibaug Hub
-            </span>
-          </div>
-
-          {/* Main Headline & Description Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-            <div className="lg:col-span-8 flex flex-col gap-4">
-              <h1 className="font-['Space_Grotesk'] text-3xl sm:text-5xl lg:text-[46px] text-[#0b1c30] font-bold tracking-tight leading-[1.1] max-w-4xl">
-                Your One-Stop Shop for{' '}
-                <span className="underline decoration-[#fea619] decoration-4 underline-offset-8">
-                  Stationery & Printing
-                </span>
-              </h1>
-              <p className="font-['Plus_Jakarta_Sans'] text-base text-[#45464d] max-w-2xl leading-relaxed">
-                Browse genuine office supplies, student registers, school essentials, art materials, and industrial high-volume Xerox, colour printing, lamination, and spiral binding services.
-              </p>
+              <span className="text-white/75 font-['Space_Grotesk'] text-[11px] uppercase tracking-wider font-semibold">
+                Nana Chiloda • New Shahibaug Hub
+              </span>
             </div>
 
-            {/* Action Buttons */}
-            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-end">
-              <button
-                onClick={() => setActiveView('product-catalogue')}
-                className="inline-flex items-center justify-between px-6 py-4 bg-[#131b2e] text-white rounded-xl font-['Space_Grotesk'] text-sm font-semibold shadow-md hover:bg-[#fea619] hover:text-[#684000] transition-all group cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-[20px] text-[#fea619] group-hover:text-[#684000] transition-colors">
-                    menu_book
+            {/* Main Headline & Description Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+              <div className="lg:col-span-8 flex flex-col gap-4">
+                <h1 className="font-['Space_Grotesk'] text-3xl sm:text-5xl lg:text-[46px] text-white font-bold tracking-tight leading-[1.1] max-w-4xl">
+                  Your One-Stop Shop for{' '}
+                  <span className="text-[#fea619] underline decoration-[#fea619] decoration-4 underline-offset-8">
+                    Stationery & Printing
                   </span>
-                  <span>Explore Products</span>
-                </span>
-                <span className="material-symbols-outlined text-[18px] transform group-hover:translate-x-1 transition-transform">
-                  arrow_forward
-                </span>
-              </button>
+                </h1>
+                <p className="font-['Plus_Jakarta_Sans'] text-base text-white/85 max-w-2xl leading-relaxed">
+                  Browse genuine office supplies, student registers, school essentials, art materials, and industrial high-volume Xerox, colour printing, lamination, and spiral binding services.
+                </p>
+              </div>
 
-              <button
-                onClick={() => setActiveView('printing-and-services')}
-                className="inline-flex items-center justify-between px-6 py-4 bg-[#eff4ff] text-[#0b1c30] rounded-xl font-['Space_Grotesk'] text-sm font-semibold hover:bg-[#dce9ff] transition-all group border border-[#dce9ff] cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-[20px] text-[#45464d]">
-                    print
+              {/* Action Buttons */}
+              <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-end">
+                <button
+                  onClick={() => setActiveView('product-catalogue')}
+                  className="inline-flex items-center justify-between rounded-xl bg-[#fea619] px-6 py-4 font-['Space_Grotesk'] text-sm font-semibold text-[#131b2e] shadow-md transition-all hover:bg-[#ffc14a] group cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="material-symbols-outlined text-[20px] text-[#131b2e] transition-colors">
+                      menu_book
+                    </span>
+                    <span>Explore Products</span>
                   </span>
-                  <span>View Printing Services</span>
-                </span>
-                <span className="material-symbols-outlined text-[18px] transform group-hover:translate-x-1 transition-transform">
-                  chevron_right
-                </span>
-              </button>
-            </div>
-          </div>
+                  <span className="material-symbols-outlined text-[18px] transform group-hover:translate-x-1 transition-transform">
+                    arrow_forward
+                  </span>
+                </button>
 
-          {/* Trust Badges Strip */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4">
-            <div className="bg-[#eff4ff] p-4 rounded-xl flex items-center gap-3 border border-[#dce9ff]">
-              <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-[#0b1c30] shadow-sm">
-                <span className="material-symbols-outlined text-[22px]">inventory_2</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-['Space_Grotesk'] text-lg font-bold text-[#0b1c30] leading-tight">
-                  500+
-                </span>
-                <span className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
-                  Stationery Items
-                </span>
+                <button
+                  onClick={() => setActiveView('printing-and-services')}
+                  className="inline-flex items-center justify-between rounded-xl border border-white/25 bg-white/15 px-6 py-4 font-['Space_Grotesk'] text-sm font-semibold text-white transition-all hover:bg-white/25 group cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="material-symbols-outlined text-[20px] text-[#fea619]">
+                      print
+                    </span>
+                    <span>View Printing Services</span>
+                  </span>
+                  <span className="material-symbols-outlined text-[18px] transform group-hover:translate-x-1 transition-transform">
+                    chevron_right
+                  </span>
+                </button>
               </div>
             </div>
 
-            <div className="bg-[#eff4ff] p-4 rounded-xl flex items-center gap-3 border border-[#dce9ff]">
-              <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-[#0b1c30] shadow-sm">
-                <span className="material-symbols-outlined text-[22px]">bolt</span>
+            {/* Trust Badges Strip */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4">
+              <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#fea619]">
+                  <span className="material-symbols-outlined text-[22px]">inventory_2</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-['Space_Grotesk'] text-lg font-bold leading-tight text-white">
+                    500+
+                  </span>
+                  <span className="font-['Plus_Jakarta_Sans'] text-xs text-white/75">
+                    Stationery Items
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="font-['Space_Grotesk'] text-lg font-bold text-[#0b1c30] leading-tight">
-                  High-Speed
-                </span>
-                <span className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
-                  Laser Photocopying
-                </span>
-              </div>
-            </div>
 
-            <div className="bg-[#eff4ff] p-4 rounded-xl flex items-center gap-3 border border-[#dce9ff]">
-              <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-[#fea619] shadow-sm">
-                <span className="material-symbols-outlined text-[22px]">nest_clock_farsight_analog</span>
+              <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#fea619]">
+                  <span className="material-symbols-outlined text-[22px]">bolt</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-['Space_Grotesk'] text-lg font-bold leading-tight text-white">
+                    High-Speed
+                  </span>
+                  <span className="font-['Plus_Jakarta_Sans'] text-xs text-white/75">
+                    Laser Photocopying
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="font-['Space_Grotesk'] text-lg font-bold text-[#0b1c30] leading-tight">
-                  {storeConfig.closeTime}
-                </span>
-                <span className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
-                  Daily Closing Time
-                </span>
-              </div>
-            </div>
 
-            <div className="bg-[#eff4ff] p-4 rounded-xl flex items-center gap-3 border border-[#dce9ff]">
-              <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-[#0b1c30] shadow-sm">
-                <span className="material-symbols-outlined text-[22px]">location_city</span>
+              <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#fea619]">
+                  <span className="material-symbols-outlined text-[22px]">nest_clock_farsight_analog</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-['Space_Grotesk'] text-lg font-bold leading-tight text-white">
+                    {storeConfig.closeTime}
+                  </span>
+                  <span className="font-['Plus_Jakarta_Sans'] text-xs text-white/75">
+                    Daily Closing Time
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="font-['Space_Grotesk'] text-lg font-bold text-[#0b1c30] leading-tight">
-                  Nana Chiloda
-                </span>
-                <span className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
-                  Shop 10, Ahmedabad
-                </span>
+
+              <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#fea619]">
+                  <span className="material-symbols-outlined text-[22px]">location_city</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-['Space_Grotesk'] text-lg font-bold leading-tight text-white">
+                    Nana Chiloda
+                  </span>
+                  <span className="font-['Plus_Jakarta_Sans'] text-xs text-white/75">
+                    Shop 10, Ahmedabad
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -180,7 +181,7 @@ export const HomeView: React.FC = () => {
 
       {/* HOME CATEGORY SLIDER */}
       <section className="w-full border-y border-[#e5eeff] bg-white py-3">
-        <div className="w-full px-1 sm:px-2">
+        <div className="max-w-[1440px] mx-auto flex flex-col gap-6">
           <CategorySlider categories={categories} onSelect={category => handleCategoryClick(category.name)} />
         </div>
       </section>
