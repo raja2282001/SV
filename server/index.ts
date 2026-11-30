@@ -165,8 +165,6 @@ function persistDatabase(): Promise<void> {
         }
       };
       await Promise.all([
-        synchronize(ProductModel, database.products),
-        synchronize(CategoryModel, database.categories),
         synchronize(ServiceModel, database.services),
         synchronize(ContactEnquiryModel, database.enquiries),
         BusinessSettingsModel.findOneAndUpdate(
@@ -184,6 +182,38 @@ function persistDatabase(): Promise<void> {
   };
   pendingWrite = pendingWrite.then(write, write);
   return pendingWrite;
+}
+
+async function upsertCatalogueDocument<T extends { id: string }>(
+  model: import('mongoose').Model<T>,
+  item: T,
+): Promise<void> {
+  const document = Object.fromEntries(Object.entries(item));
+  const operations = [{
+    updateOne: {
+      filter: { id: item.id },
+      update: { $set: document },
+      upsert: true,
+    },
+  }] as Parameters<typeof model.collection.bulkWrite>[0];
+  await model.collection.bulkWrite(operations);
+}
+
+async function deleteCatalogueDocument<T extends { id: string }>(
+  model: import('mongoose').Model<T>,
+  id: string,
+): Promise<void> {
+  await model.collection.deleteOne({ id });
+}
+
+async function refreshCatalogueFromMongo(): Promise<void> {
+  if (mongoose.connection.readyState !== 1) return;
+  const [products, categories] = await Promise.all([
+    ProductModel.find().exec(),
+    CategoryModel.find().exec(),
+  ]);
+  database.products = cleanMongoDocuments(products) as unknown as Product[];
+  database.categories = cleanMongoDocuments(categories) as unknown as Category[];
 }
 
 const app = express();
@@ -207,6 +237,10 @@ if (process.env.VERCEL) {
     databaseInitialization.then(() => next()).catch(next);
   });
 }
+
+app.use((_request, _response, next) => {
+  refreshCatalogueFromMongo().then(() => next()).catch(next);
+});
 
 const requestWindows = new Map<string, { count: number; resetAt: number }>();
 function rateLimit(limit: number, windowMs: number) {
@@ -642,8 +676,18 @@ app.post('/api/v1/admin/products', asyncRoute(async (request, response) => {
     response.status(409).json({ error: 'Product slug or SKU already exists.' });
     return;
   }
-  database.products.unshift(product);
-  await persistDatabase();
+  if (mongoose.connection.readyState === 1) {
+    await upsertCatalogueDocument(ProductModel, product);
+    database.products.unshift(product);
+  } else {
+    database.products.unshift(product);
+    try {
+      await persistDatabase();
+    } catch (error) {
+      database.products.shift();
+      throw error;
+    }
+  }
   response.status(201).json({ data: product });
 }));
 
@@ -662,8 +706,19 @@ app.put('/api/v1/admin/products/:id', asyncRoute(async (request, response) => {
     response.status(409).json({ error: 'Product slug or SKU already exists.' });
     return;
   }
-  database.products[index] = product;
-  await persistDatabase();
+  if (mongoose.connection.readyState === 1) {
+    await upsertCatalogueDocument(ProductModel, product);
+    database.products[index] = product;
+  } else {
+    const previousProduct = database.products[index];
+    database.products[index] = product;
+    try {
+      await persistDatabase();
+    } catch (error) {
+      database.products[index] = previousProduct;
+      throw error;
+    }
+  }
   response.json({ data: product });
 }));
 
@@ -673,9 +728,20 @@ app.delete('/api/v1/admin/products/:id', asyncRoute(async (request, response) =>
     response.status(404).json({ error: 'Product not found.' });
     return;
   }
-  product.isActive = false;
-  product.updatedAt = new Date().toISOString();
-  await persistDatabase();
+  const archivedProduct = { ...product, isActive: false, updatedAt: new Date().toISOString() };
+  if (mongoose.connection.readyState === 1) {
+    await upsertCatalogueDocument(ProductModel, archivedProduct);
+    database.products[database.products.indexOf(product)] = archivedProduct;
+  } else {
+    const index = database.products.indexOf(product);
+    database.products[index] = archivedProduct;
+    try {
+      await persistDatabase();
+    } catch (error) {
+      database.products[index] = product;
+      throw error;
+    }
+  }
   response.json({ message: 'Product archived.' });
 }));
 
@@ -689,8 +755,18 @@ app.post('/api/v1/admin/categories', asyncRoute(async (request, response) => {
     response.status(409).json({ error: 'Category slug already exists.' });
     return;
   }
-  database.categories.push(category);
-  await persistDatabase();
+  if (mongoose.connection.readyState === 1) {
+    await upsertCatalogueDocument(CategoryModel, category);
+    database.categories.push(category);
+  } else {
+    database.categories.push(category);
+    try {
+      await persistDatabase();
+    } catch (error) {
+      database.categories.pop();
+      throw error;
+    }
+  }
   response.status(201).json({ data: category });
 }));
 
@@ -709,18 +785,40 @@ app.put('/api/v1/admin/categories/:id', asyncRoute(async (request, response) => 
     response.status(409).json({ error: 'Category slug already exists.' });
     return;
   }
-  if (category.name.toLowerCase() !== database.categories[index].name.toLowerCase()) {
-    const previousName = database.categories[index].name.toLowerCase();
-    const previousSlug = database.categories[index].slug.toLowerCase();
-    database.products.forEach((product) => {
+  const previousCategory = database.categories[index];
+  const updatedProducts = database.products.map((product) => ({ ...product }));
+  if (category.name.toLowerCase() !== previousCategory.name.toLowerCase()) {
+    const previousName = previousCategory.name.toLowerCase();
+    const previousSlug = previousCategory.slug.toLowerCase();
+    updatedProducts.forEach((product) => {
       if (categoryMatches(product.category.toLowerCase(), previousName) || product.category.toLowerCase() === previousSlug) {
         product.category = category.name;
         product.updatedAt = new Date().toISOString();
       }
     });
   }
-  database.categories[index] = category;
-  await persistDatabase();
+  if (mongoose.connection.readyState === 1) {
+    const renamedProducts = updatedProducts.filter((product, productIndex) =>
+      product.category !== database.products[productIndex].category
+    );
+    await Promise.all([
+      upsertCatalogueDocument(CategoryModel, category),
+      ...renamedProducts.map((product) => upsertCatalogueDocument(ProductModel, product)),
+    ]);
+    database.products = updatedProducts;
+    database.categories[index] = category;
+  } else {
+    const previousProducts = database.products;
+    database.products = updatedProducts;
+    database.categories[index] = category;
+    try {
+      await persistDatabase();
+    } catch (error) {
+      database.products = previousProducts;
+      database.categories[index] = previousCategory;
+      throw error;
+    }
+  }
   response.json({ data: category });
 }));
 
@@ -740,8 +838,20 @@ app.delete('/api/v1/admin/categories/:id', asyncRoute(async (request, response) 
     });
     return;
   }
-  database.categories = database.categories.filter((item) => item.id !== category.id);
-  await persistDatabase();
+  const previousCategories = database.categories;
+  const updatedCategories = database.categories.filter((item) => item.id !== category.id);
+  if (mongoose.connection.readyState === 1) {
+    await deleteCatalogueDocument(CategoryModel, category.id);
+    database.categories = updatedCategories;
+  } else {
+    database.categories = updatedCategories;
+    try {
+      await persistDatabase();
+    } catch (error) {
+      database.categories = previousCategories;
+      throw error;
+    }
+  }
   response.json({ message: 'Category deleted.' });
 }));
 
@@ -814,6 +924,10 @@ if (!process.env.VERCEL) {
 }
 app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
   console.error('API request failed:', error);
+  if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
+    response.status(409).json({ error: 'A product or category with the same slug or SKU already exists.' });
+    return;
+  }
   response.status(500).json({ error: 'An unexpected server error occurred.' });
 });
 
