@@ -46,6 +46,7 @@ export const AdminView: React.FC = () => {
   const [formDesc, setFormDesc] = useState('');
   const [formImage, setFormImage] = useState('');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
 
   // Editable local rate cards map
   const [editableRates, setEditableRates] = useState<Record<string, number>>(() => {
@@ -92,6 +93,15 @@ export const AdminView: React.FC = () => {
     setConfigWhatsapp(storeConfig.whatsapp);
     setConfigEmail(storeConfig.email);
   }, [storeConfig]);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isModalOpen]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,15 +180,20 @@ export const AdminView: React.FC = () => {
     }
   };
 
-  const handleProductSubmit = (e: React.FormEvent) => {
+  const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isUploadingImage) return;
+    if (isUploadingImage || isSavingProduct) return;
     const priceNum = parseFloat(formPrice) || 0;
-
-    if (editingProductId) {
-      const currentProduct = products.find(product => product.id === editingProductId);
-      if (currentProduct) {
-        void updateProduct({
+    setIsSavingProduct(true);
+    try {
+      let saved = false;
+      if (editingProductId) {
+        const currentProduct = products.find(product => product.id === editingProductId);
+        if (!currentProduct) {
+          showToast('Product not found. Refresh the catalogue and try again.', 'warning');
+          return;
+        }
+        saved = await updateProduct({
           ...currentProduct,
           name: formName,
           category: formCategory,
@@ -191,28 +206,31 @@ export const AdminView: React.FC = () => {
           specDetails: formDesc,
           image: formImage,
         });
+      } else {
+        saved = await addProduct({
+          name: formName,
+          category: formCategory,
+          brand: formBrand || 'Generic',
+          sku: formSku,
+          price: priceNum,
+          unit: formCategory.includes('Paper') ? 'ream' : 'each',
+          stockStatus: formStockStatus,
+          stockCount: 50,
+          isPublic: formIsPublic,
+          image:
+            formImage ||
+            'https://lh3.googleusercontent.com/aida-public/AB6AXuCE1Ab0MuhishTZSFNxPrX92ItGMckhKWCBept_Kf0VHwnV_9pbToI8XYsmZeQLE_Q18RcJE579fZuoEbgOo2QElnHVvtQNZvNOyYquQLod3IBXPMGf5mnWjB-ToBvyVoZVL6AhkZefAKhm07gBwY-w5400N-xOOGOUk6m1MxSz_vSFvFAmlciUJO03UuCQfI3odQXGQRA1Ao24sUN4KEgGQBdyjUxyK55h91vMV-ke3JRxlFeF-fkK',
+          description: formDesc || 'Commercial grade stationery item supplied by SV Copiers.',
+          specDetails: formDesc,
+          badgeLabel: `${formBrand || 'Verified'} Spec`,
+        });
       }
-    } else {
-      addProduct({
-        name: formName,
-        category: formCategory,
-        brand: formBrand || 'Generic',
-        sku: formSku,
-        price: priceNum,
-        unit: formCategory.includes('Paper') ? 'ream' : 'each',
-        stockStatus: formStockStatus,
-        stockCount: 50,
-        isPublic: formIsPublic,
-        image:
-          formImage ||
-          'https://lh3.googleusercontent.com/aida-public/AB6AXuCE1Ab0MuhishTZSFNxPrX92ItGMckhKWCBept_Kf0VHwnV_9pbToI8XYsmZeQLE_Q18RcJE579fZuoEbgOo2QElnHVvtQNZvNOyYquQLod3IBXPMGf5mnWjB-ToBvyVoZVL6AhkZefAKhm07gBwY-w5400N-xOOGOUk6m1MxSz_vSFvFAmlciUJO03UuCQfI3odQXGQRA1Ao24sUN4KEgGQBdyjUxyK55h91vMV-ke3JRxlFeF-fkK',
-        description: formDesc || 'Commercial grade stationery item supplied by SV Copiers.',
-        specDetails: formDesc,
-        badgeLabel: `${formBrand || 'Verified'} Spec`,
-      });
+      if (saved) {
+        setIsModalOpen(false);
+      }
+    } finally {
+      setIsSavingProduct(false);
     }
-
-    setIsModalOpen(false);
   };
 
   const handleSaveRates = () => {
@@ -1178,11 +1196,13 @@ export const AdminView: React.FC = () => {
       {/* ADD / EDIT PRODUCT MODAL */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 bg-[#000000]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 overflow-y-auto bg-[#000000]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => {
+            if (!isSavingProduct) setIsModalOpen(false);
+          }}
         >
           <div
-            className="bg-white max-w-2xl w-full rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#dce9ff] max-h-[90vh]"
+            className="my-auto bg-white max-w-2xl w-full rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#dce9ff] max-h-[90vh] min-h-0"
             onClick={e => e.stopPropagation()}
           >
             <div className="p-4 bg-[#eff4ff] border-b border-[#dce9ff] flex items-center justify-between">
@@ -1195,6 +1215,8 @@ export const AdminView: React.FC = () => {
                 </p>
               </div>
               <button
+                type="button"
+                disabled={isSavingProduct}
                 onClick={() => setIsModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-[#dce9ff] flex items-center justify-center text-[#0b1c30] hover:bg-[#131b2e] hover:text-white transition-colors"
               >
@@ -1202,7 +1224,7 @@ export const AdminView: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleProductSubmit} className="p-5 overflow-y-auto flex flex-col gap-3">
+            <form onSubmit={handleProductSubmit} className="p-5 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-['Space_Grotesk'] text-[11px] text-[#45464d] uppercase font-bold block mb-1">
@@ -1367,6 +1389,7 @@ export const AdminView: React.FC = () => {
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#eff4ff]">
                 <button
                   type="button"
+                  disabled={isSavingProduct}
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 text-xs font-['Space_Grotesk'] text-[#45464d] hover:text-[#0b1c30]"
                 >
@@ -1374,10 +1397,10 @@ export const AdminView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isUploadingImage}
+                  disabled={isUploadingImage || isSavingProduct}
                   className="px-5 py-2.5 bg-[#131b2e] text-white font-['Space_Grotesk'] text-xs font-bold rounded-lg hover:bg-[#fea619] hover:text-[#684000] transition-all cursor-pointer shadow-sm"
                 >
-                  {isUploadingImage ? 'Uploading Image…' : 'Save Product to Catalogue'}
+                  {isUploadingImage ? 'Uploading Image…' : isSavingProduct ? 'Saving Product…' : 'Save Product to Catalogue'}
                 </button>
               </div>
             </form>

@@ -103,8 +103,8 @@ interface StoreContextType {
   adminToken: string | null;
   adminLogin: (username: string, password: string) => Promise<boolean>;
   adminLogout: () => void;
-  addProduct: (newProd: Omit<Product, 'id'>) => Promise<void>;
-  updateProduct: (product: Product) => Promise<void>;
+  addProduct: (newProd: Omit<Product, 'id'>) => Promise<boolean>;
+  updateProduct: (product: Product) => Promise<boolean>;
   updateProductPrice: (idOrSku: string, newPrice: number) => Promise<void>;
   toggleProductVisibility: (id: string) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
@@ -403,17 +403,54 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const applySavedProduct = (apiProduct: ApiProduct, isNew: boolean) => {
+    const savedProduct = mapProduct(apiProduct);
+    const existing = products.some((product) => product.id === savedProduct.id);
+    const updatedProducts = isNew && !existing
+      ? [savedProduct, ...products]
+      : existing
+        ? products.map((product) => product.id === savedProduct.id ? savedProduct : product)
+        : [savedProduct, ...products];
+    setProducts(updatedProducts);
+    setCategories((currentCategories) => currentCategories.map((category) => {
+      const itemCount = updatedProducts.filter((product) =>
+        categoryMatches(product.category, category.name)
+      ).length;
+      return { ...category, itemCount, itemCountText: `${itemCount} Items` };
+    }));
+  };
+
+  const saveProduct = async (
+    action: () => Promise<ApiData<ApiProduct>>,
+    message: string,
+    isNew: boolean,
+  ): Promise<boolean> => {
+    if (!adminToken) {
+      showToast('Please log in to the admin portal again.', 'warning');
+      return false;
+    }
+    try {
+      const result = await action();
+      applySavedProduct(result.data, isNew);
+      showToast(message);
+      return true;
+    } catch (error) {
+      showToast(apiErrorMessage(error), 'warning');
+      return false;
+    }
+  };
+
   const addProduct = (newProduct: Omit<Product, 'id'>) =>
-    runAdminMutation(() => apiRequest('/admin/products', {
+    saveProduct(() => apiRequest<ApiData<ApiProduct>>('/admin/products', {
       method: 'POST',
       body: JSON.stringify(toApiProduct(newProduct)),
-    }, adminToken || undefined), `Product "${newProduct.name}" added to the catalogue.`);
+    }, adminToken || undefined), `Product "${newProduct.name}" added to the catalogue.`, true);
 
   const updateProduct = (product: Product) =>
-    runAdminMutation(() => apiRequest(`/admin/products/${encodeURIComponent(product.id)}`, {
+    saveProduct(() => apiRequest<ApiData<ApiProduct>>(`/admin/products/${encodeURIComponent(product.id)}`, {
       method: 'PUT',
       body: JSON.stringify(toApiProduct(product)),
-    }, adminToken || undefined), `Product "${product.name}" updated.`);
+    }, adminToken || undefined), `Product "${product.name}" updated.`, false);
 
   const updateProductPrice = (idOrSku: string, newPrice: number) => {
     const product = products.find((item) => item.id === idOrSku || item.sku === idOrSku);
@@ -421,7 +458,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast('Product not found. Refresh the catalogue and try again.', 'warning');
       return Promise.resolve();
     }
-    return updateProduct({ ...product, price: newPrice });
+    return updateProduct({ ...product, price: newPrice }).then(() => undefined);
   };
 
   const toggleProductVisibility = (id: string) => {
@@ -430,7 +467,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast('Product not found. Refresh the catalogue and try again.', 'warning');
       return Promise.resolve();
     }
-    return updateProduct({ ...product, isPublic: !product.isPublic });
+    return updateProduct({ ...product, isPublic: !product.isPublic }).then(() => undefined);
   };
 
   const deleteProduct = (id: string) =>
