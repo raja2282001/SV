@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Product,
   Category,
@@ -307,6 +307,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [rateCards, setRateCards] = useState<PrintingRateCard[]>([]);
+  const loadRequestId = useRef(0);
   const [inquiries, setInquiries] = useState<CustomerInquiry[]>([]);
   const [storeConfig, setStoreConfig] = useState<StoreConfig>(INITIAL_STORE_CONFIG);
   const [isLoading, setIsLoading] = useState(true);
@@ -325,6 +326,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const loadData = async (token?: string) => {
+    const requestId = ++loadRequestId.current;
     setIsLoading(true);
     setApiError('');
     try {
@@ -337,6 +339,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         apiRequest<ApiData<ApiSettings>>('/settings/public'),
         token ? apiRequest<ApiData<ApiEnquiry[]>>('/admin/enquiries', {}, token) : Promise.resolve({ data: [] }),
       ]);
+      if (requestId !== loadRequestId.current) return;
       const mappedProducts = apiProducts.map(mapProduct);
       setProducts(mappedProducts);
       setCategories(apiCategories.data.map((category) => mapCategory(category, mappedProducts)));
@@ -344,10 +347,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setStoreConfig(mapSettings(settingsResponse.data));
       setInquiries(enquiriesResponse.data.map(mapEnquiry));
     } catch (error) {
+      if (requestId !== loadRequestId.current) return;
       setApiError(apiErrorMessage(error));
       throw error;
     } finally {
-      setIsLoading(false);
+      if (requestId === loadRequestId.current) setIsLoading(false);
     }
   };
 
