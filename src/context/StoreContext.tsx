@@ -141,6 +141,12 @@ interface ApiData<T> {
   data: T;
 }
 
+type ApiListResponse<T> = ApiData<T[]> | T[];
+
+function apiListData<T>(response: ApiListResponse<T>): T[] {
+  return Array.isArray(response) ? response : response.data;
+}
+
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 function mapProduct(product: ApiProduct): Product {
@@ -327,14 +333,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ? apiRequest<ApiData<ApiProduct[]>>('/admin/products', {}, token).then((result) => result.data)
           : loadAllProducts(),
         apiRequest<ApiData<ApiCategory[]>>('/categories'),
-        apiRequest<ApiData<ApiService[]>>('/services'),
+        apiRequest<ApiListResponse<ApiService>>('/services'),
         apiRequest<ApiData<ApiSettings>>('/settings/public'),
         token ? apiRequest<ApiData<ApiEnquiry[]>>('/admin/enquiries', {}, token) : Promise.resolve({ data: [] }),
       ]);
       const mappedProducts = apiProducts.map(mapProduct);
       setProducts(mappedProducts);
       setCategories(apiCategories.data.map((category) => mapCategory(category, mappedProducts)));
-      setRateCards(servicesResponse.data.map(mapService));
+      setRateCards(apiListData(servicesResponse).map(mapService));
       setStoreConfig(mapSettings(settingsResponse.data));
       setInquiries(enquiriesResponse.data.map(mapEnquiry));
     } catch (error) {
