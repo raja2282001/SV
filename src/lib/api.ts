@@ -31,7 +31,7 @@ export async function apiRequest<T>(
 export async function uploadProductImage(
   file: File,
   token: string,
-  folder: 'products' | 'categories' = 'products',
+  folder: 'products' | 'categories' | 'services' = 'products',
 ): Promise<string> {
   const query = new URLSearchParams({ fileName: file.name, folder });
   const response = await fetch(`${apiBaseUrl}/admin/images?${query}`, {

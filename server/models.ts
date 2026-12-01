@@ -34,6 +34,16 @@ const serviceSchema = new Schema({
   description: { type: String, default: '' },
   price: { type: Number, min: 0, default: null },
   isActive: { type: Boolean, default: true },
+  category: { type: String, enum: ['xerox', 'color', 'finishing', 'thesis'], default: 'xerox' },
+  image: { type: String, default: '' },
+  linkUrl: { type: String, default: '' },
+  rateUnit: { type: String, default: '/ page' },
+  turnaround: { type: String, default: '' },
+  formatsSupported: { type: String, default: '' },
+  paperStock: { type: String, default: '' },
+  badges: { type: [String], default: [] },
+  volumeNote: { type: String, default: '' },
+  isCustomQuote: { type: Boolean, default: false },
 });
 
 const settingsSchema = new Schema({

@@ -10,6 +10,7 @@ import {
 } from '../data/initialData';
 import { apiErrorMessage, apiRequest } from '../lib/api';
 import { categoryMatches } from '../lib/category';
+import { serviceImageUrl } from '../lib/image';
 
 export type NavView = 'home' | 'product-catalogue' | 'printing-and-services' | 'categories' | 'about-us' | 'contact-us' | 'admin-portal';
 
@@ -59,6 +60,16 @@ interface ApiService {
   description?: string;
   price: number | null;
   isActive: boolean;
+  category?: PrintingRateCard['category'];
+  image?: string;
+  linkUrl?: string;
+  rateUnit?: string;
+  turnaround?: string;
+  formatsSupported?: string;
+  paperStock?: string;
+  badges?: string[];
+  volumeNote?: string;
+  isCustomQuote?: boolean;
 }
 
 interface ApiEnquiry {
@@ -110,6 +121,8 @@ interface StoreContextType {
   deleteProduct: (id: string) => Promise<void>;
   saveCategory: (category: { name: string; description?: string; image?: string }, id?: string) => Promise<boolean>;
   deleteCategory: (id: string) => Promise<boolean>;
+  saveService: (service: Omit<PrintingRateCard, 'id' | 'serviceId'>, id?: string) => Promise<boolean>;
+  deleteService: (id: string) => Promise<boolean>;
   updateRate: (id: string, newRate: number) => Promise<void>;
   updateAllRates: (updatedRates: Record<string, number>) => Promise<void>;
   addInquiry: (inquiry: Omit<CustomerInquiry, 'id' | 'receivedTime' | 'status'>) => Promise<boolean>;
@@ -219,8 +232,18 @@ function mapService(service: ApiService, index: number): PrintingRateCard {
     serviceId: service.id,
     title: service.name || template.title,
     description: service.description || template.description,
+    category: service.category || template.category,
     rate: service.price ?? 0,
-    rateDisplay: service.price === null ? 'Inquire at Shop' : undefined,
+    rateUnit: service.rateUnit || template.rateUnit,
+    rateDisplay: service.isCustomQuote || service.price === null ? 'Inquire at Shop' : undefined,
+    image: serviceImageUrl(service.image, service.linkUrl) || template.image,
+    linkUrl: service.linkUrl || '',
+    turnaround: service.turnaround || template.turnaround,
+    formatsSupported: service.formatsSupported || template.formatsSupported,
+    paperStock: service.paperStock || template.paperStock,
+    badges: service.badges || template.badges,
+    volumeNote: service.volumeNote || template.volumeNote,
+    isCustomQuote: service.isCustomQuote ?? template.isCustomQuote,
   };
 }
 
@@ -515,6 +538,61 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const saveService = async (
+    service: Omit<PrintingRateCard, 'id' | 'serviceId'>,
+    id?: string,
+  ): Promise<boolean> => {
+    if (!adminToken) {
+      showToast('Please log in to the admin portal again.', 'warning');
+      return false;
+    }
+    try {
+      await apiRequest(id ? `/admin/services/${encodeURIComponent(id)}` : '/admin/services', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          name: service.title,
+          description: service.description,
+          price: service.isCustomQuote ? null : service.rate,
+          isActive: true,
+          category: service.category,
+          image: service.image,
+          linkUrl: service.linkUrl || '',
+          rateUnit: service.rateUnit,
+          turnaround: service.turnaround,
+          formatsSupported: service.formatsSupported,
+          paperStock: service.paperStock,
+          badges: service.badges,
+          volumeNote: service.volumeNote,
+          isCustomQuote: service.isCustomQuote === true,
+        }),
+      }, adminToken);
+      await loadData(adminToken);
+      showToast(id ? `Service "${service.title}" updated.` : `Service "${service.title}" created.`);
+      return true;
+    } catch (error) {
+      showToast(apiErrorMessage(error), 'warning');
+      return false;
+    }
+  };
+
+  const deleteService = async (id: string): Promise<boolean> => {
+    if (!adminToken) {
+      showToast('Please log in to the admin portal again.', 'warning');
+      return false;
+    }
+    try {
+      await apiRequest(`/admin/services/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      }, adminToken);
+      await loadData(adminToken);
+      showToast('Service deleted.');
+      return true;
+    } catch (error) {
+      showToast(apiErrorMessage(error), 'warning');
+      return false;
+    }
+  };
+
   const updateRate = (id: string, newRate: number) => updateAllRates({ [id]: newRate });
 
   const updateAllRates = (updatedRates: Record<string, number>) =>
@@ -608,6 +686,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       deleteProduct,
       saveCategory,
       deleteCategory,
+      saveService,
+      deleteService,
       updateRate,
       updateAllRates,
       addInquiry,

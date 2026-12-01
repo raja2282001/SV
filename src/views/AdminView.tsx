@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { Product } from '../data/initialData';
+import { PrintingRateCard, Product } from '../data/initialData';
 import { apiErrorMessage, uploadProductImage } from '../lib/api';
 import { categoryMatches } from '../lib/category';
+import { serviceImageUrl } from '../lib/image';
 
 export const AdminView: React.FC = () => {
   const {
@@ -25,6 +26,8 @@ export const AdminView: React.FC = () => {
     updateAllRates,
     updateInquiryStatus,
     updateStoreConfig,
+    saveService,
+    deleteService,
     showToast,
   } = useStore();
 
@@ -75,6 +78,23 @@ export const AdminView: React.FC = () => {
   const [isUploadingCategoryImage, setIsUploadingCategoryImage] = useState(false);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [serviceTitle, setServiceTitle] = useState('');
+  const [serviceCategory, setServiceCategory] = useState<PrintingRateCard['category']>('xerox');
+  const [serviceDescription, setServiceDescription] = useState('');
+  const [servicePrice, setServicePrice] = useState('');
+  const [serviceRateUnit, setServiceRateUnit] = useState('/ page');
+  const [serviceTurnaround, setServiceTurnaround] = useState('');
+  const [serviceFormats, setServiceFormats] = useState('');
+  const [servicePaperStock, setServicePaperStock] = useState('');
+  const [serviceBadges, setServiceBadges] = useState('');
+  const [serviceVolumeNote, setServiceVolumeNote] = useState('');
+  const [serviceImage, setServiceImage] = useState('');
+  const [serviceLinkUrl, setServiceLinkUrl] = useState('');
+  const [serviceCustomQuote, setServiceCustomQuote] = useState(false);
+  const [isUploadingServiceImage, setIsUploadingServiceImage] = useState(false);
+  const [isSavingService, setIsSavingService] = useState(false);
 
   const pendingInquiries = inquiries.filter(i => i.status === 'PENDING REPLY');
 
@@ -95,13 +115,13 @@ export const AdminView: React.FC = () => {
   }, [storeConfig]);
 
   useEffect(() => {
-    if (!isModalOpen) return;
+    if (!isModalOpen && !serviceModalOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, serviceModalOpen]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -313,6 +333,80 @@ export const AdminView: React.FC = () => {
     }
   };
 
+  const handleOpenServiceModal = (service?: PrintingRateCard) => {
+    setEditingServiceId(service?.id || null);
+    setServiceTitle(service?.title || '');
+    setServiceCategory(service?.category || 'xerox');
+    setServiceDescription(service?.description || '');
+    setServicePrice(service?.rate.toString() || '0');
+    setServiceRateUnit(service?.rateUnit || '/ page');
+    setServiceTurnaround(service?.turnaround || '');
+    setServiceFormats(service?.formatsSupported || '');
+    setServicePaperStock(service?.paperStock || '');
+    setServiceBadges(service?.badges.join(', ') || '');
+    setServiceVolumeNote(service?.volumeNote || '');
+    setServiceImage(service?.image || '');
+    setServiceLinkUrl(service?.linkUrl || '');
+    setServiceCustomQuote(service?.isCustomQuote || false);
+    setServiceModalOpen(true);
+  };
+
+  const handleServiceImageUpload = async (file: File) => {
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      showToast('Choose a JPEG, PNG, WebP, or GIF image.', 'warning');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image files must be 5 MB or smaller.', 'warning');
+      return;
+    }
+    if (!adminToken) {
+      showToast('Please log in to the admin portal again.', 'warning');
+      return;
+    }
+    setIsUploadingServiceImage(true);
+    try {
+      setServiceImage(await uploadProductImage(file, adminToken, 'services'));
+      showToast('Service image uploaded.');
+    } catch (error) {
+      showToast(apiErrorMessage(error), 'warning');
+    } finally {
+      setIsUploadingServiceImage(false);
+    }
+  };
+
+  const handleServiceSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (isUploadingServiceImage || isSavingService) return;
+    setIsSavingService(true);
+    try {
+      const saved = await saveService({
+        title: serviceTitle.trim(),
+        category: serviceCategory,
+        description: serviceDescription.trim(),
+        rate: Number.parseFloat(servicePrice) || 0,
+        rateUnit: serviceRateUnit.trim(),
+        turnaround: serviceTurnaround.trim(),
+        formatsSupported: serviceFormats.trim(),
+        paperStock: servicePaperStock.trim(),
+        badges: serviceBadges.split(',').map(badge => badge.trim()).filter(Boolean),
+        image: serviceImageUrl(serviceImage, serviceLinkUrl),
+        linkUrl: serviceLinkUrl.trim(),
+        volumeNote: serviceVolumeNote.trim(),
+        isCustomQuote: serviceCustomQuote,
+      }, editingServiceId || undefined);
+      if (saved) setServiceModalOpen(false);
+    } finally {
+      setIsSavingService(false);
+    }
+  };
+
+  const handleDeleteService = async (service: PrintingRateCard) => {
+    if (window.confirm(`Delete "${service.title}" from printing services?`)) {
+      await deleteService(service.id);
+    }
+  };
+
   if (!adminToken) {
     return (
       <div className="flex min-h-[65vh] items-center justify-center bg-[#f8f9ff] px-4 py-10">
@@ -463,7 +557,7 @@ export const AdminView: React.FC = () => {
             >
               <span className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px]">request_quote</span>
-                <span>Printing Rate Cards</span>
+                <span>Printing Services & Rates</span>
               </span>
               <span
                 className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
@@ -890,19 +984,30 @@ export const AdminView: React.FC = () => {
               <div className="bg-white p-4 rounded-xl shadow-sm border border-[#dce9ff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="font-['Space_Grotesk'] text-base sm:text-lg font-bold text-[#0b1c30]">
-                    Standard Printing Tariff Configurator
+                    Printing Services & Rate Cards
                   </h2>
                   <p className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
-                    Update the unit rates shown to customers inquiring via WhatsApp or in the Ahmedabad shop.
+                    Add, edit, or remove public service cards, images, links, and customer-facing rates.
                   </p>
                 </div>
-                <button
-                  onClick={handleSaveRates}
-                  className="bg-[#131b2e] text-white px-4 py-2.5 rounded-lg font-['Space_Grotesk'] text-xs font-semibold flex items-center gap-2 hover:bg-[#fea619] hover:text-[#684000] transition-all cursor-pointer shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-[18px]">save</span>
-                  <span>Update All Tariffs</span>
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenServiceModal()}
+                    className="bg-[#131b2e] text-white px-4 py-2.5 rounded-lg font-['Space_Grotesk'] text-xs font-semibold flex items-center gap-2 hover:bg-[#fea619] hover:text-[#684000] transition-all cursor-pointer shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">add</span>
+                    <span>Add Service</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveRates}
+                    className="bg-white text-[#131b2e] px-4 py-2.5 rounded-lg font-['Space_Grotesk'] text-xs font-semibold flex items-center gap-2 border border-[#dce9ff] hover:bg-[#eff4ff] transition-all cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">save</span>
+                    <span>Save Rates</span>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -932,6 +1037,27 @@ export const AdminView: React.FC = () => {
                       <p className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d] mt-1">
                         {service.description}
                       </p>
+                      <div className="mt-3 flex items-center gap-3">
+                        <img src={service.image} alt="" className="h-14 w-20 rounded-md object-cover bg-[#eff4ff]" />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenServiceModal(service)}
+                            className="inline-flex items-center gap-1 rounded border border-[#dce9ff] px-2 py-1 text-[11px] font-bold text-[#0b1c30] hover:bg-[#eff4ff]"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">edit</span>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteService(service)}
+                            className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">delete</span>
+                            Delete
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="bg-[#eff4ff] p-3 rounded-lg flex items-center justify-between border border-[#dce9ff]">
@@ -962,6 +1088,135 @@ export const AdminView: React.FC = () => {
                   </div>
                 ))}
               </div>
+
+              {serviceModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="service-modal-title"
+                    className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                  >
+                    <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#dce9ff] bg-white px-5 py-4">
+                      <div>
+                        <h2 id="service-modal-title" className="font-['Space_Grotesk'] text-xl font-bold text-[#0b1c30]">
+                          {editingServiceId ? 'Edit Printing Service' : 'Add Printing Service'}
+                        </h2>
+                        <p className="mt-1 text-xs text-[#45464d]">Service details appear on the public printing services page.</p>
+                      </div>
+                      <button type="button" onClick={() => setServiceModalOpen(false)} aria-label="Close service form" className="rounded p-1 text-[#45464d] hover:bg-[#eff4ff]">
+                        <span className="material-symbols-outlined">close</span>
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleServiceSubmit} className="min-h-0 overflow-y-auto p-5">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Service name
+                        <input required maxLength={160} value={serviceTitle} onChange={event => setServiceTitle(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Category
+                        <select value={serviceCategory} onChange={event => setServiceCategory(event.target.value as PrintingRateCard['category'])} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]">
+                          <option value="xerox">Photocopying</option>
+                          <option value="color">Colour printing</option>
+                          <option value="finishing">Lamination & binding</option>
+                          <option value="thesis">Thesis & hardbound</option>
+                        </select>
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d] sm:col-span-2">
+                        Description
+                        <textarea required maxLength={2000} rows={3} value={serviceDescription} onChange={event => setServiceDescription(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Rate (₹)
+                        <input type="number" min="0" step="0.01" required={!serviceCustomQuote} disabled={serviceCustomQuote} value={servicePrice} onChange={event => setServicePrice(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30] disabled:opacity-50" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Rate unit
+                        <input maxLength={100} value={serviceRateUnit} onChange={event => setServiceRateUnit(event.target.value)} placeholder="/ page" className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="flex items-center gap-2 text-xs font-semibold text-[#0b1c30] sm:col-span-2">
+                        <input type="checkbox" checked={serviceCustomQuote} onChange={event => setServiceCustomQuote(event.target.checked)} />
+                        Quote required (display “Inquire at Shop” instead of a rate)
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Turnaround
+                        <input maxLength={200} value={serviceTurnaround} onChange={event => setServiceTurnaround(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Paper / media
+                        <input maxLength={200} value={servicePaperStock} onChange={event => setServicePaperStock(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Supported formats
+                        <input maxLength={200} value={serviceFormats} onChange={event => setServiceFormats(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d]">
+                        Feature tags (comma separated)
+                        <input maxLength={500} value={serviceBadges} onChange={event => setServiceBadges(event.target.value)} placeholder="A4, Double-sided, Fast turnaround" className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d] sm:col-span-2">
+                        Rate note
+                        <input maxLength={300} value={serviceVolumeNote} onChange={event => setServiceVolumeNote(event.target.value)} className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d] sm:col-span-2">
+                        Service Image
+                        <input
+                          type="url"
+                          maxLength={2000}
+                          placeholder="Paste a direct image URL or upload an image"
+                          value={serviceImage}
+                          onChange={event => setServiceImage(event.target.value)}
+                          className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]"
+                        />
+                        <span className="mt-1 block text-[11px] font-normal text-[#76777d]">
+                          Paste a direct image URL to preview it. Use the optional link below for the destination customers visit.
+                        </span>
+                        <div className="mt-2 flex items-center gap-3">
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            aria-label="Upload service image"
+                            disabled={isUploadingServiceImage}
+                            onChange={event => {
+                              const file = event.currentTarget.files?.[0];
+                              event.currentTarget.value = '';
+                              if (file) void handleServiceImageUpload(file);
+                            }}
+                            className="min-w-0 flex-1 text-xs text-[#45464d] file:mr-3 file:rounded file:border-0 file:bg-[#eff4ff] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#0b1c30]"
+                          />
+                          <span className="shrink-0 text-[11px] text-[#45464d]">
+                            {isUploadingServiceImage ? 'Uploading…' : 'JPEG, PNG, WebP, GIF · max 5 MB'}
+                          </span>
+                        </div>
+                        {serviceImageUrl(serviceImage, serviceLinkUrl) && (
+                          <img
+                            src={serviceImageUrl(serviceImage, serviceLinkUrl)}
+                            alt="Service preview"
+                            className="mt-3 h-20 w-20 rounded-lg border border-[#dce9ff] bg-[#eff4ff] object-contain"
+                          />
+                        )}
+                      </label>
+                      <label className="text-xs font-bold text-[#45464d] sm:col-span-2">
+                        Optional link URL (opens when customers select the service image)
+                        <input type="url" maxLength={2000} value={serviceLinkUrl} onChange={event => setServiceLinkUrl(event.target.value)} placeholder="https://..." className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
+                        <span className="mt-1 block text-[11px] font-normal text-[#76777d]">
+                          If this is a direct image URL and no Service Image is set, it will also be previewed and shown on the service card.
+                        </span>
+                      </label>
+                    </div>
+
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button type="button" onClick={() => setServiceModalOpen(false)} className="rounded-lg border border-[#dce9ff] px-4 py-2 text-xs font-bold text-[#45464d] hover:bg-[#f8f9ff]">Cancel</button>
+                      <button type="submit" disabled={isUploadingServiceImage || isSavingService} className="rounded-lg bg-[#131b2e] px-4 py-2 text-xs font-bold text-white hover:bg-[#fea619] hover:text-[#684000] disabled:opacity-50">
+                        {isSavingService ? 'Saving…' : editingServiceId ? 'Save Changes' : 'Create Service'}
+                      </button>
+                    </div>
+                  </form>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
