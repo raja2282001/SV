@@ -40,6 +40,7 @@ export interface PrintingRateCard {
   paperStock: string;
   badges: string[];
   image: string;
+  linkUrl?: string;
   volumeNote: string;
   isCustomQuote?: boolean;
 }

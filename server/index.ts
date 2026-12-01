@@ -53,6 +53,16 @@ type Service = {
   description: string;
   price: number | null;
   isActive: boolean;
+  category?: 'xerox' | 'color' | 'finishing' | 'thesis';
+  image?: string;
+  linkUrl?: string;
+  rateUnit?: string;
+  turnaround?: string;
+  formatsSupported?: string;
+  paperStock?: string;
+  badges?: string[];
+  volumeNote?: string;
+  isCustomQuote?: boolean;
 };
 
 type Database = {
@@ -320,6 +330,63 @@ function validText(value: unknown, max = 2000): value is string {
 
 function validPrice(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function validOptionalUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 2000) return false;
+  if (value === '') return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function serviceChangesFrom(body: Record<string, unknown>): Partial<Omit<Service, 'id'>> | null {
+  const changes: Partial<Omit<Service, 'id'>> = {};
+  if (body.name !== undefined) {
+    if (!validText(body.name, 160)) return null;
+    changes.name = body.name.trim();
+  }
+  if (body.description !== undefined) {
+    if (typeof body.description !== 'string' || body.description.length > 2000) return null;
+    changes.description = body.description.trim();
+  }
+  if (body.price !== undefined) {
+    if (body.price !== null && !validPrice(body.price)) return null;
+    changes.price = body.price;
+  }
+  if (body.isActive !== undefined) {
+    if (typeof body.isActive !== 'boolean') return null;
+    changes.isActive = body.isActive;
+  }
+  if (body.category !== undefined) {
+    if (!['xerox', 'color', 'finishing', 'thesis'].includes(body.category as string)) return null;
+    changes.category = body.category as Service['category'];
+  }
+  for (const field of ['image', 'linkUrl'] as const) {
+    if (body[field] !== undefined) {
+      if (!validOptionalUrl(body[field])) return null;
+      changes[field] = body[field];
+    }
+  }
+  for (const field of ['rateUnit', 'turnaround', 'formatsSupported', 'paperStock', 'volumeNote'] as const) {
+    if (body[field] !== undefined) {
+      if (typeof body[field] !== 'string' || body[field].length > 500) return null;
+      changes[field] = body[field].trim();
+    }
+  }
+  if (body.badges !== undefined) {
+    if (!Array.isArray(body.badges) || body.badges.length > 20 ||
+        !body.badges.every((badge) => typeof badge === 'string' && badge.trim().length <= 80)) return null;
+    changes.badges = body.badges.map((badge: string) => badge.trim()).filter(Boolean);
+  }
+  if (body.isCustomQuote !== undefined) {
+    if (typeof body.isCustomQuote !== 'boolean') return null;
+    changes.isCustomQuote = body.isCustomQuote;
+  }
+  return Object.keys(changes).length ? changes : null;
 }
 
 function queryValues(value: unknown): string[] {
@@ -628,7 +695,9 @@ app.post(
     imageBytes.set(request.body);
     formData.append('file', new Blob([imageBytes], { type: mimeType }), uploadFileName);
     formData.append('fileName', uploadFileName);
-    const folder = request.query.folder === 'categories' ? 'categories' : 'products';
+    const folder = request.query.folder === 'categories' || request.query.folder === 'services'
+      ? request.query.folder
+      : 'products';
     formData.append('folder', `/${folder}`);
 
     const imageKitResponse = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
@@ -887,28 +956,75 @@ app.patch('/api/v1/admin/settings', asyncRoute(async (request, response) => {
   response.json({ data: database.settings });
 }));
 
+app.post('/api/v1/admin/services', asyncRoute(async (request, response) => {
+  const changes = serviceChangesFrom(request.body || {});
+  if (!changes || !changes.name) {
+    response.status(400).json({ error: 'A valid service name is required.' });
+    return;
+  }
+  const service: Service = {
+    id: randomBytes(12).toString('hex'),
+    name: changes.name,
+    description: changes.description || '',
+    price: changes.price ?? null,
+    isActive: changes.isActive ?? true,
+    category: changes.category ?? 'xerox',
+    image: changes.image ?? '',
+    linkUrl: changes.linkUrl ?? '',
+    rateUnit: changes.rateUnit ?? '/ page',
+    turnaround: changes.turnaround ?? '',
+    formatsSupported: changes.formatsSupported ?? '',
+    paperStock: changes.paperStock ?? '',
+    badges: changes.badges ?? [],
+    volumeNote: changes.volumeNote ?? '',
+    isCustomQuote: changes.isCustomQuote ?? false,
+  };
+  database.services.push(service);
+  try {
+    await persistDatabase();
+  } catch (error) {
+    database.services.pop();
+    throw error;
+  }
+  response.status(201).json({ data: service });
+}));
+
 app.put('/api/v1/admin/services/:id', asyncRoute(async (request, response) => {
   const service = database.services.find((item) => item.id === request.params.id);
   if (!service) {
     response.status(404).json({ error: 'Service not found.' });
     return;
   }
-  const { name, description, price, isActive } = request.body || {};
-  if (name !== undefined && !validText(name, 160)) {
-    response.status(400).json({ error: 'Service name is invalid.' });
+  const changes = serviceChangesFrom(request.body || {});
+  if (!changes) {
+    response.status(400).json({ error: 'Provide valid service details to update.' });
     return;
   }
-  if (description !== undefined && typeof description !== 'string') {
-    response.status(400).json({ error: 'Service description must be text.' });
-    return;
+  const previous = { ...service };
+  Object.assign(service, changes);
+  try {
+    await persistDatabase();
+  } catch (error) {
+    Object.assign(service, previous);
+    throw error;
   }
-  if (price !== undefined && price !== null && !validPrice(price)) {
-    response.status(400).json({ error: 'Service price must be a non-negative number or null.' });
-    return;
-  }
-  Object.assign(service, { ...(name !== undefined ? { name: name.trim() } : {}), ...(description !== undefined ? { description: description.trim() } : {}), ...(price !== undefined ? { price } : {}), ...(typeof isActive === 'boolean' ? { isActive } : {}) });
-  await persistDatabase();
   response.json({ data: service });
+}));
+
+app.delete('/api/v1/admin/services/:id', asyncRoute(async (request, response) => {
+  const index = database.services.findIndex((item) => item.id === request.params.id);
+  if (index < 0) {
+    response.status(404).json({ error: 'Service not found.' });
+    return;
+  }
+  const [service] = database.services.splice(index, 1);
+  try {
+    await persistDatabase();
+  } catch (error) {
+    database.services.splice(index, 0, service);
+    throw error;
+  }
+  response.json({ message: 'Service deleted.' });
 }));
 
 app.use('/api', (_request, response) => {

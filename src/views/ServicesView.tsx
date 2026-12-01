@@ -163,11 +163,21 @@ export const ServicesView: React.FC = () => {
               >
                 {/* Image Header with Badges */}
                 <div className="relative h-48 w-full bg-[#eff4ff] overflow-hidden">
-                  <img
-                    alt={service.title}
-                    className="w-full h-full object-cover"
-                    src={service.image}
-                  />
+                  {/^https?:\/\//i.test(service.linkUrl || '') ? (
+                    <a href={service.linkUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open link for ${service.title}`} className="block h-full w-full">
+                      <img
+                        alt={service.title}
+                        className="w-full h-full object-cover"
+                        src={service.image}
+                      />
+                    </a>
+                  ) : (
+                    <img
+                      alt={service.title}
+                      className="w-full h-full object-cover"
+                      src={service.image}
+                    />
+                  )}
                   <div className="absolute top-3 left-3 bg-[#131b2e] text-white font-['Space_Grotesk'] text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">
                     {service.category === 'xerox'
                       ? 'Heavy Duty Xerox'
