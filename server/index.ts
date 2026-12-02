@@ -104,6 +104,12 @@ const configuredDataFile = process.env.DATA_FILE || './data/catalogue.json';
 const dataFile = path.resolve(process.cwd(), configuredDataFile);
 let database: Database;
 let pendingWrite: Promise<void> = Promise.resolve();
+// True once the catalogue has been loaded from MongoDB. From then on MongoDB is the only
+// store: mongoose's readyState briefly drops to "disconnected" whenever the driver loses
+// sight of the Atlas primary (e.g. a Vercel function thawing after being frozen), and
+// falling back to the local JSON file in that window fails on Vercel's read-only disk.
+// Mongoose buffers operations until the driver reconnects, so we keep using MongoDB.
+let usingMongo = false;
 
 function cleanMongoDocuments(documents: object[]): Array<Record<string, unknown>> {
   return documents.map((document) => {
@@ -139,10 +145,12 @@ async function loadDatabase(): Promise<void> {
         settings: settings ? cleanMongoDocuments([settings])[0] : initialDatabase.settings,
         enquiries: cleanMongoDocuments(enquiries) as unknown as Enquiry[],
       };
+      usingMongo = true;
       if (!settings) await persistDatabase();
       console.log('Connected to MongoDB.');
       return;
     } catch (error) {
+      usingMongo = false;
       await mongoose.disconnect().catch(() => undefined);
       if (process.env.VERCEL) {
         console.error('MongoDB is unavailable on Vercel:', (error as Error).message);
@@ -162,7 +170,7 @@ async function loadDatabase(): Promise<void> {
 
 function persistDatabase(): Promise<void> {
   const write = async () => {
-    if (mongoose.connection.readyState === 1) {
+    if (usingMongo) {
       const synchronize = async <T extends { id: string }>(model: import('mongoose').Model<T>, items: T[]) => {
         const ids = items.map((item) => item.id);
         await model.deleteMany({ id: { $nin: ids } });
@@ -217,7 +225,7 @@ async function deleteCatalogueDocument<T extends { id: string }>(
 }
 
 async function refreshCatalogueFromMongo(): Promise<void> {
-  if (mongoose.connection.readyState !== 1) return;
+  if (!usingMongo) return;
   const [products, categories] = await Promise.all([
     ProductModel.find().exec(),
     CategoryModel.find().exec(),
@@ -745,7 +753,7 @@ app.post('/api/v1/admin/products', asyncRoute(async (request, response) => {
     response.status(409).json({ error: 'Product slug or SKU already exists.' });
     return;
   }
-  if (mongoose.connection.readyState === 1) {
+  if (usingMongo) {
     await upsertCatalogueDocument(ProductModel, product);
     database.products.unshift(product);
   } else {
@@ -775,7 +783,7 @@ app.put('/api/v1/admin/products/:id', asyncRoute(async (request, response) => {
     response.status(409).json({ error: 'Product slug or SKU already exists.' });
     return;
   }
-  if (mongoose.connection.readyState === 1) {
+  if (usingMongo) {
     await upsertCatalogueDocument(ProductModel, product);
     database.products[index] = product;
   } else {
@@ -798,7 +806,7 @@ app.delete('/api/v1/admin/products/:id', asyncRoute(async (request, response) =>
     return;
   }
   const archivedProduct = { ...product, isActive: false, updatedAt: new Date().toISOString() };
-  if (mongoose.connection.readyState === 1) {
+  if (usingMongo) {
     await upsertCatalogueDocument(ProductModel, archivedProduct);
     database.products[database.products.indexOf(product)] = archivedProduct;
   } else {
@@ -824,7 +832,7 @@ app.post('/api/v1/admin/categories', asyncRoute(async (request, response) => {
     response.status(409).json({ error: 'Category slug already exists.' });
     return;
   }
-  if (mongoose.connection.readyState === 1) {
+  if (usingMongo) {
     await upsertCatalogueDocument(CategoryModel, category);
     database.categories.push(category);
   } else {
@@ -866,7 +874,7 @@ app.put('/api/v1/admin/categories/:id', asyncRoute(async (request, response) => 
       }
     });
   }
-  if (mongoose.connection.readyState === 1) {
+  if (usingMongo) {
     const renamedProducts = updatedProducts.filter((product, productIndex) =>
       product.category !== database.products[productIndex].category
     );
@@ -909,7 +917,7 @@ app.delete('/api/v1/admin/categories/:id', asyncRoute(async (request, response) 
   }
   const previousCategories = database.categories;
   const updatedCategories = database.categories.filter((item) => item.id !== category.id);
-  if (mongoose.connection.readyState === 1) {
+  if (usingMongo) {
     await deleteCatalogueDocument(CategoryModel, category.id);
     database.categories = updatedCategories;
   } else {
