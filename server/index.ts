@@ -628,6 +628,7 @@ app.get('/api/v1/services', (_request, response) => {
 });
 
 app.get('/api/v1/settings/public', (_request, response) => {
+  response.set('Cache-Control', 'no-store');
   response.json({ data: database.settings });
 });
 
