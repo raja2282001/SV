@@ -1,5 +1,6 @@
 import React from 'react';
 import { useStore } from '../context/StoreContext';
+import { SHOP_GOOGLE_MAPS_URL } from '../lib/locations';
 
 export const Footer: React.FC = () => {
   const { setActiveView, storeConfig, openInquiryModal } = useStore();
@@ -175,6 +176,15 @@ export const Footer: React.FC = () => {
               <span className="material-symbols-outlined text-[16px]">chat</span>
               <span>WhatsApp Inquiry</span>
             </button>
+            <a
+              href={SHOP_GOOGLE_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#dce9ff] bg-[#eff4ff] px-4 py-2.5 font-['Space_Grotesk'] text-xs font-semibold text-[#0b1c30] transition-colors hover:bg-[#dce9ff]"
+            >
+              <span className="material-symbols-outlined text-[16px]">directions</span>
+              <span>Get Directions</span>
+            </a>
             <div className="flex items-center gap-1.5 text-[#45464d] font-['Plus_Jakarta_Sans'] text-xs mt-1">
               <span className="material-symbols-outlined text-[16px] text-[#fea619]">
                 pin_drop

@@ -8,12 +8,13 @@ import { Category } from '../data/initialData';
 
 interface CategorySliderProps {
   categories: Category[];
+  isLoading?: boolean;
   onSelect: (category: Category) => void;
 }
 
-export const CategorySlider: React.FC<CategorySliderProps> = ({ categories, onSelect }) => {
+export const CategorySlider: React.FC<CategorySliderProps> = ({ categories, isLoading = false, onSelect }) => {
   const swiperRef = useRef<SwiperInstance | null>(null);
-  const categoryCount = Math.max(categories.length, 1);
+  const categoryCount = Math.max(isLoading ? 6 : categories.length, 1);
 
   return (
     <div
@@ -21,8 +22,9 @@ export const CategorySlider: React.FC<CategorySliderProps> = ({ categories, onSe
       role="region"
       aria-label="Product categories"
       aria-roledescription="carousel"
+      aria-busy={isLoading}
     >
-      {categories.length > 1 && (
+      {!isLoading && categories.length > 1 && (
         <>
           <button
             type="button"
@@ -52,7 +54,7 @@ export const CategorySlider: React.FC<CategorySliderProps> = ({ categories, onSe
         speed={500}
         rewind
         watchOverflow
-        autoplay={categories.length > 1 ? {
+        autoplay={!isLoading && categories.length > 1 ? {
           delay: 3500,
           disableOnInteraction: false,
           pauseOnMouseEnter: true,
@@ -68,7 +70,19 @@ export const CategorySlider: React.FC<CategorySliderProps> = ({ categories, onSe
         }}
         className="!px-10 !py-2 sm:!px-12"
       >
-        {categories.map(category => (
+        {isLoading ? Array.from({ length: 6 }, (_, index) => (
+          <SwiperSlide key={`category-skeleton-${index}`} className="!flex !h-auto !justify-center">
+            <div role={index === 0 ? 'status' : undefined} aria-label={index === 0 ? 'Loading categories' : undefined} aria-hidden={index !== 0} className="flex w-full max-w-[156px] flex-col items-center gap-2 px-1 py-1">
+              <span className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-xl bg-[#f7f8ff] sm:h-24 sm:w-24 lg:h-28 lg:w-28">
+                <span className="skeleton-shimmer h-full w-full rounded-xl" />
+              </span>
+              <span className="flex min-h-10 w-full flex-col items-center gap-1.5 pt-1">
+                <span className="skeleton-shimmer h-3 w-4/5 rounded" />
+                <span className="skeleton-shimmer h-3 w-3/5 rounded" />
+              </span>
+            </div>
+          </SwiperSlide>
+        )) : categories.map(category => (
           <SwiperSlide key={category.id} className="!flex !h-auto !justify-center">
             <button
               type="button"

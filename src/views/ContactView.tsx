@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { getStoreHoursStatus, STORE_HOURS } from '../lib/businessHours';
-
-const GOOGLE_MAPS_URL = 'https://www.google.com/maps/place/S+V+COPIERS%2F+XEROX/@23.1093821,72.6711518,20z/data=!4m10!1m2!2m1!1sShop+10,+Siddhivinayak+Height,+Above+Ratnaraj+Green,+Nana+Chiloda,+New+Shahibaug,+Ahmedabad,+Gujarat+382330,+India.!3m6!1s0x395e81657ba57e8f:0x4463c30efb2313cb!8m2!3d23.1092725!4d72.6717867!15sCnNTaG9wIDEwLCBTaWRkaGl2aW5heWFrIEhlaWdodCwgQWJvdmUgUmF0bmFyYWogR3JlZW4sIE5hbmEgQ2hpbG9kYSwgTmV3IFNoYWhpYmF1ZywgQWhtZWRhYmFkLCBHdWphcmF0IDM4MjMzMCwgSW5kaWEukgEJY29weV9zaG9w4AEA!16s%2Fg%2F11vkkvj6yp';
+import { SHOP_GOOGLE_MAPS_URL } from '../lib/locations';
 
 export const ContactView: React.FC = () => {
   const { storeConfig, addInquiry } = useStore();
@@ -201,12 +200,13 @@ export const ContactView: React.FC = () => {
                   </span>
                 </div>
                 <a
-                  href={GOOGLE_MAPS_URL}
+                  href={SHOP_GOOGLE_MAPS_URL}
                   target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 px-3.5 py-2 bg-[#131b2e] text-white font-['Space_Grotesk'] text-xs font-bold rounded-lg hover:bg-[#fea619] hover:text-[#684000] transition-colors"
+                  rel="noopener noreferrer"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#131b2e] text-white font-['Space_Grotesk'] text-xs font-bold rounded-lg hover:bg-[#fea619] hover:text-[#684000] transition-colors"
                 >
-                  Open in Google Maps
+                  <span className="material-symbols-outlined text-[16px]">directions</span>
+                  Get Directions
                 </a>
               </div>
             </div>

@@ -506,7 +506,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteProduct = (id: string) =>
     runAdminMutation(() => apiRequest(`/admin/products/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-    }, adminToken || undefined), 'Product archived.');
+    }, adminToken || undefined), 'Product deleted.');
 
   const saveCategory = async (
     category: { name: string; description?: string; image?: string },

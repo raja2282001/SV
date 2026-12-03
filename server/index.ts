@@ -800,26 +800,28 @@ app.put('/api/v1/admin/products/:id', asyncRoute(async (request, response) => {
 }));
 
 app.delete('/api/v1/admin/products/:id', asyncRoute(async (request, response) => {
-  const product = database.products.find((item) => item.id === request.params.id);
-  if (!product) {
+  const index = database.products.findIndex((item) => item.id === request.params.id);
+  if (index < 0) {
     response.status(404).json({ error: 'Product not found.' });
     return;
   }
-  const archivedProduct = { ...product, isActive: false, updatedAt: new Date().toISOString() };
+  const [product] = database.products.splice(index, 1);
   if (usingMongo) {
-    await upsertCatalogueDocument(ProductModel, archivedProduct);
-    database.products[database.products.indexOf(product)] = archivedProduct;
+    try {
+      await deleteCatalogueDocument(ProductModel, product.id);
+    } catch (error) {
+      database.products.splice(index, 0, product);
+      throw error;
+    }
   } else {
-    const index = database.products.indexOf(product);
-    database.products[index] = archivedProduct;
     try {
       await persistDatabase();
     } catch (error) {
-      database.products[index] = product;
+      database.products.splice(index, 0, product);
       throw error;
     }
   }
-  response.json({ message: 'Product archived.' });
+  response.json({ message: 'Product deleted.' });
 }));
 
 app.post('/api/v1/admin/categories', asyncRoute(async (request, response) => {

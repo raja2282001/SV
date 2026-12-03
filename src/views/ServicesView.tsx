@@ -1,9 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '../context/StoreContext';
 import { EQUIPMENT_SPECS } from '../data/initialData';
+import { ServiceCardSkeleton } from '../components/LoadingSkeletons';
+import { SHOP_GOOGLE_MAPS_URL } from '../lib/locations';
 
 export const ServicesView: React.FC = () => {
-  const { rateCards, storeConfig, openInquiryModal } = useStore();
+  const { rateCards, isLoading, storeConfig, openInquiryModal } = useStore();
   const [activeFilter, setActiveFilter] = useState<'all' | 'xerox' | 'color' | 'finishing' | 'thesis'>('all');
 
   const filteredCards = useMemo(() => {
@@ -156,7 +158,13 @@ export const ServicesView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCards.map(service => (
+            {isLoading ? (
+              <div role="status" aria-label="Loading services" aria-busy="true" className="col-span-full grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <ServiceCardSkeleton key={index} variant="catalogue" />
+                ))}
+              </div>
+            ) : filteredCards.length > 0 ? filteredCards.map(service => (
               <article
                 key={service.id}
                 className="flex flex-col bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-[#dce9ff]"
@@ -251,7 +259,11 @@ export const ServicesView: React.FC = () => {
                   </button>
                 </div>
               </article>
-            ))}
+            )) : (
+              <p className="col-span-full rounded-xl border border-[#dce9ff] bg-white p-6 text-sm text-[#45464d]">
+                No services are available in this category right now.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -453,7 +465,7 @@ export const ServicesView: React.FC = () => {
               <div className="flex flex-wrap gap-3">
                 <a
                   className="inline-flex items-center gap-2 bg-[#131b2e] text-white font-['Space_Grotesk'] text-xs font-bold px-5 py-3 rounded-xl hover:bg-[#fea619] hover:text-[#684000] transition-all"
-                  href={`https://maps.google.com/?q=${storeConfig.googleMapsQuery}`}
+                  href={SHOP_GOOGLE_MAPS_URL}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -525,7 +537,7 @@ export const ServicesView: React.FC = () => {
               </button>
               <a
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-[#0b1c30] font-['Space_Grotesk'] text-xs font-bold px-6 py-3.5 rounded-xl hover:bg-[#dce9ff] transition-all shadow-md"
-                href={`https://maps.google.com/?q=${storeConfig.googleMapsQuery}`}
+                href={SHOP_GOOGLE_MAPS_URL}
                 target="_blank"
                 rel="noreferrer"
               >

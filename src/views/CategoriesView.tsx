@@ -1,8 +1,9 @@
 import React from 'react';
 import { useStore } from '../context/StoreContext';
+import { CategoryCardSkeleton } from '../components/LoadingSkeletons';
 
 export const CategoriesView: React.FC = () => {
-  const { categories, setSelectedCategoryFilter, setActiveView } = useStore();
+  const { categories, isLoading, setSelectedCategoryFilter, setActiveView } = useStore();
 
   const handleSelectCategory = (name: string) => {
     if (name.toLowerCase().includes('printing') || name.toLowerCase().includes('services')) {
@@ -30,7 +31,13 @@ export const CategoriesView: React.FC = () => {
             Select any department to browse the catalogue or explore our reprographic services.
           </p>
         </div>
-        {categories.length > 0 ? (
+        {isLoading ? (
+          <div role="status" aria-label="Loading categories" aria-busy="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, index) => (
+              <CategoryCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : categories.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {categories.map(category => (
               <button
