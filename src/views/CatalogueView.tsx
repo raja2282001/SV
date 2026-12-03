@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '../context/StoreContext';
 import { categoryMatches } from '../lib/category';
+import { ProductCardSkeleton } from '../components/LoadingSkeletons';
+import { SHOP_GOOGLE_MAPS_URL } from '../lib/locations';
 
 export const CatalogueView: React.FC = () => {
   const {
@@ -487,11 +489,13 @@ export const CatalogueView: React.FC = () => {
 
             {/* Product Cards Grid (12 items per page) */}
             {isLoading ? (
-              <div role="status" className="rounded-xl border border-[#dce9ff] bg-white p-10 text-center text-sm text-[#45464d]">
-                Loading products…
+              <div role="status" aria-label="Loading products" aria-busy="true" className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                {Array.from({ length: itemsPerPage }, (_, index) => (
+                  <ProductCardSkeleton key={index} variant="catalogue" />
+                ))}
               </div>
             ) : paginatedProducts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                 {paginatedProducts.map(product => (
                   <article
                     key={product.id}
@@ -664,7 +668,7 @@ export const CatalogueView: React.FC = () => {
               <span>WhatsApp Quick Inquiry</span>
             </button>
             <a
-              href={`https://maps.google.com/?q=${storeConfig.googleMapsQuery}`}
+              href={SHOP_GOOGLE_MAPS_URL}
               target="_blank"
               rel="noreferrer"
               className="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 bg-[#eff4ff] text-[#0b1c30] font-['Space_Grotesk'] text-xs font-semibold px-4 py-2.5 rounded-lg hover:bg-[#dce9ff] shadow-sm transition-all border border-[#dce9ff]"

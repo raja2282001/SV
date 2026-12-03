@@ -1,12 +1,15 @@
 import React from 'react';
 import { useStore } from '../context/StoreContext';
 import { CategorySlider } from '../components/CategorySlider';
+import { ProductCardSkeleton, ServiceCardSkeleton } from '../components/LoadingSkeletons';
+import { SHOP_GOOGLE_MAPS_URL } from '../lib/locations';
 
 export const HomeView: React.FC = () => {
   const {
     products,
     categories,
     rateCards,
+    isLoading,
     storeConfig,
     setActiveView,
     setSelectedCategoryFilter,
@@ -182,7 +185,7 @@ export const HomeView: React.FC = () => {
       {/* HOME CATEGORY SLIDER */}
       <section className="w-full border-y border-[#e5eeff] bg-white py-3">
         <div className="max-w-[1440px] mx-auto flex flex-col gap-6">
-          <CategorySlider categories={categories} onSelect={category => handleCategoryClick(category.name)} />
+          <CategorySlider categories={categories} isLoading={isLoading} onSelect={category => handleCategoryClick(category.name)} />
         </div>
       </section>
 
@@ -207,14 +210,18 @@ export const HomeView: React.FC = () => {
           </div>
 
           {/* 8-Product Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {homeProducts.map(product => (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {isLoading ? (
+              Array.from({ length: 8 }, (_, index) => (
+                <ProductCardSkeleton key={index} variant="home" />
+              ))
+            ) : homeProducts.length > 0 ? homeProducts.map(product => (
               <div
                 key={product.id}
                 className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden border border-[#dce9ff] group"
               >
                 {/* Product Image */}
-                <div className="relative w-full h-48 bg-[#f8f9ff] overflow-hidden flex items-center justify-center p-2">
+                <div className="relative w-full h-32 sm:h-48 bg-[#f8f9ff] overflow-hidden flex items-center justify-center p-2">
                   <img
                     alt={product.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -234,7 +241,7 @@ export const HomeView: React.FC = () => {
                 </div>
 
                 {/* Details */}
-                <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between gap-3">
                   <div>
                     <span className="font-['Space_Grotesk'] text-[11px] text-[#45464d] uppercase tracking-wider font-semibold">
                       {product.category}
@@ -247,7 +254,7 @@ export const HomeView: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-[#eff4ff] flex items-center justify-between">
+                  <div className="pt-2 border-t border-[#eff4ff] flex sm:justify-between sm:items-center sm:flex-row flex-col">
                     <div>
                       <span className="font-['Space_Grotesk'] text-[10px] text-[#45464d] block leading-none">
                         Store Price
@@ -266,7 +273,11 @@ export const HomeView: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ))}
+            )) : (
+              <p className="col-span-full rounded-xl border border-[#dce9ff] bg-white p-6 text-sm text-[#45464d]">
+                No products are available right now.
+              </p>
+            )}
           </div>
 
           {/* Bulk Wholesale Banner */}
@@ -314,7 +325,11 @@ export const HomeView: React.FC = () => {
 
           {/* 6 Services Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {rateCards.map(service => (
+            {isLoading ? (
+              Array.from({ length: 6 }, (_, index) => (
+                <ServiceCardSkeleton key={index} variant="home" />
+              ))
+            ) : rateCards.length > 0 ? rateCards.map(service => (
               <div
                 key={service.id}
                 className="bg-white rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4 border border-[#dce9ff]"
@@ -355,7 +370,11 @@ export const HomeView: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ))}
+            )) : (
+              <p className="col-span-full rounded-xl border border-[#dce9ff] bg-white p-6 text-sm text-[#45464d]">
+                No printing services are available right now.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -434,7 +453,7 @@ export const HomeView: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
                 <a
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#131b2e] text-white rounded-xl font-['Space_Grotesk'] text-xs font-bold hover:bg-[#fea619] hover:text-[#684000] transition-all"
-                  href={`https://maps.google.com/?q=${storeConfig.googleMapsQuery}`}
+                  href={SHOP_GOOGLE_MAPS_URL}
                   rel="noopener noreferrer"
                   target="_blank"
                 >
@@ -481,7 +500,7 @@ export const HomeView: React.FC = () => {
 
                   <a
                     className="px-3.5 py-1.5 bg-[#131b2e] text-white font-['Space_Grotesk'] text-xs font-bold rounded-lg hover:bg-[#fea619] hover:text-[#684000] transition-all"
-                    href={`https://maps.google.com/?q=${storeConfig.googleMapsQuery}`}
+                    href={SHOP_GOOGLE_MAPS_URL}
                     target="_blank"
                     rel="noreferrer"
                   >

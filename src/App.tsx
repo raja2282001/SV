@@ -37,7 +37,7 @@ const MainContent: React.FC = () => {
       )}
 
       {/* Main viewport with clearance for fixed header */}
-      <main className="w-full pt-20 sm:pt-24 flex-1">
+      <main className="w-full pt-18 sm:pt-19 lg:pt-24 flex-1">
         {activeView === 'home' && <HomeView />}
         {activeView === 'product-catalogue' && <CatalogueView />}
         {activeView === 'printing-and-services' && <ServicesView />}

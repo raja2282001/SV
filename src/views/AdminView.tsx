@@ -4,12 +4,14 @@ import { PrintingRateCard, Product } from '../data/initialData';
 import { apiErrorMessage, uploadProductImage } from '../lib/api';
 import { categoryMatches } from '../lib/category';
 import { serviceImageUrl } from '../lib/image';
+import { CategoryCardSkeleton, ServiceCardSkeleton, SkeletonBlock } from '../components/LoadingSkeletons';
 
 export const AdminView: React.FC = () => {
   const {
     products,
     categories,
     rateCards,
+    isLoading,
     inquiries,
     storeConfig,
     adminToken,
@@ -330,6 +332,12 @@ export const AdminView: React.FC = () => {
   const handleDeleteCategory = async (categoryId: string, categoryName: string) => {
     if (window.confirm(`Delete "${categoryName}"? Categories linked to products cannot be deleted.`)) {
       await deleteCategory(categoryId);
+    }
+  };
+
+  const handleDeleteProduct = async (product: Product) => {
+    if (window.confirm(`Permanently delete "${product.name}" from the catalogue?`)) {
+      await deleteProduct(product.id);
     }
   };
 
@@ -789,7 +797,17 @@ export const AdminView: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#eff4ff] font-['Plus_Jakarta_Sans'] text-[#0b1c30]">
-                      {filteredProducts.map(p => (
+                      {isLoading ? Array.from({ length: 6 }, (_, index) => (
+                        <tr key={`product-skeleton-${index}`} aria-hidden="true">
+                          <td className="p-3"><SkeletonBlock className="h-12 w-12 rounded-lg" /></td>
+                          <td className="p-3"><SkeletonBlock className="h-4 w-40" /><SkeletonBlock className="mt-2 h-3 w-28" /></td>
+                          <td className="p-3"><SkeletonBlock className="h-5 w-28 rounded-full" /></td>
+                          <td className="p-3"><SkeletonBlock className="h-5 w-16" /></td>
+                          <td className="p-3"><SkeletonBlock className="h-5 w-24 rounded-full" /></td>
+                          <td className="p-3"><SkeletonBlock className="h-5 w-16 rounded-full" /></td>
+                          <td className="p-3"><SkeletonBlock className="ml-auto h-6 w-20" /></td>
+                        </tr>
+                      )) : filteredProducts.map(p => (
                         <tr
                           key={p.id}
                           className={`hover:bg-[#f8f9ff] transition-colors ${
@@ -885,7 +903,7 @@ export const AdminView: React.FC = () => {
                                 </span>
                               </button>
                               <button
-                                onClick={() => deleteProduct(p.id)}
+                                onClick={() => void handleDeleteProduct(p)}
                                 className="p-1.5 hover:bg-[#ffdad6] rounded text-[#ba1a1a]"
                                 title="Delete Product"
                               >
@@ -931,7 +949,9 @@ export const AdminView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                {categories.map(cat => {
+                {isLoading ? Array.from({ length: 6 }, (_, index) => (
+                  <CategoryCardSkeleton key={`category-skeleton-${index}`} variant="admin" />
+                )) : categories.map(cat => {
                   const activeCount = products.filter(
                     p => categoryMatches(p.category, cat.name)
                   ).length;
@@ -1011,7 +1031,9 @@ export const AdminView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {rateCards.map(service => (
+                {isLoading ? Array.from({ length: 4 }, (_, index) => (
+                  <ServiceCardSkeleton key={`service-skeleton-${index}`} variant="admin" />
+                )) : rateCards.map(service => (
                   <div
                     key={service.id}
                     className="bg-white p-4 rounded-xl shadow-sm border border-[#dce9ff] flex flex-col justify-between gap-3"
