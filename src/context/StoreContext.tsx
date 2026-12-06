@@ -647,7 +647,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, adminToken || undefined), `Inquiry marked ${status.toLowerCase()}.`);
   };
 
-  const updateStoreConfig = (newConfig: Partial<StoreConfig>) => {
+  const updateStoreConfig = async (newConfig: Partial<StoreConfig>) => {
     const changes: Record<string, string> = {};
     if (newConfig.storeName !== undefined) changes.businessName = newConfig.storeName;
     if (newConfig.address !== undefined) changes.address = newConfig.address;
@@ -659,10 +659,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (newConfig.operationalDays !== undefined) changes.operationalDays = newConfig.operationalDays;
     if (newConfig.landmark !== undefined) changes.landmark = newConfig.landmark;
     if (newConfig.googleMapsQuery !== undefined) changes.googleMapsQuery = newConfig.googleMapsQuery;
-    return runAdminMutation(() => apiRequest('/admin/settings', {
-      method: 'PATCH',
-      body: JSON.stringify(changes),
-    }, adminToken || undefined), 'Store configuration saved.');
+    if (!adminToken) {
+      showToast('Please log in to the admin portal again.', 'warning');
+      return;
+    }
+    try {
+      const response = await apiRequest<ApiData<ApiSettings>>('/admin/settings', {
+        method: 'PATCH',
+        body: JSON.stringify(changes),
+      }, adminToken);
+      setStoreConfig(mapSettings(response.data));
+      showToast('Store configuration saved.');
+    } catch (error) {
+      showToast(apiErrorMessage(error), 'warning');
+    }
   };
 
   const openInquiryModal = (itemOrService: string, skuOrCode = '', price: number | string = '') => {

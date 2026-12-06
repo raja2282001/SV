@@ -27,6 +27,7 @@ export const CatalogueView: React.FC = () => {
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
   const [selectedPriceRange, setSelectedPriceRange] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('featured');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 12;
 
@@ -259,6 +260,45 @@ export const CatalogueView: React.FC = () => {
                 </button>
               )}
             </div>
+            <div className="flex flex-col gap-2 mt-1 lg:hidden">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-expanded={isFilterPanelOpen}
+                  aria-controls="catalog-filter-panel"
+                  onClick={() => setIsFilterPanelOpen(open => !open)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#131b2e] text-white rounded-lg font-['Space_Grotesk'] text-xs font-semibold shadow-sm transition-colors hover:bg-[#0b1c30]"
+                >
+                  <span className="material-symbols-outlined text-[16px]">filter_alt</span>
+                  <span>Filter Index</span>
+                </button>
+                <div className="relative flex-1">
+                  <select
+                    aria-label="Sort products"
+                    value={sortBy}
+                    onChange={e => {
+                      setSortBy(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full appearance-none bg-[#eff4ff] text-[#0b1c30] font-['Space_Grotesk'] text-xs pl-3 pr-7 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b1c30] cursor-pointer font-semibold border border-[#dce9ff]"
+                  >
+                    <option value="featured">Sort: Featured Index</option>
+                    <option value="price-asc">Sort: Price Low to High</option>
+                    <option value="price-desc">Sort: Price High to Low</option>
+                    <option value="name-asc">Sort: Name A to Z</option>
+                  </select>
+                  <span className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-[16px] text-[#45464d]">
+                    expand_more
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between font-['Space_Grotesk'] text-[10px]">
+                <span className="uppercase text-[#45464d]">Inventory Status</span>
+                <span className="bg-[#eff4ff] text-[#0b1c30] px-2 py-1 rounded-full font-bold border border-[#dce9ff]">
+                  Showing {sortedProducts.length} of {products.length} Products
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -267,7 +307,10 @@ export const CatalogueView: React.FC = () => {
       <section className="w-full py-8 bg-[#f8f9ff]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Sidebar Filters */}
-          <aside className="lg:col-span-3 flex flex-col gap-4">
+          <aside
+            id="catalog-filter-panel"
+            className={`${isFilterPanelOpen ? 'flex' : 'hidden'} lg:flex lg:col-span-3 flex-col gap-4`}
+          >
             <div className="bg-white rounded-xl p-4 shadow-sm border border-[#dce9ff] flex flex-col gap-5 sticky top-28">
               {/* Filter Header */}
               <div className="flex items-center justify-between pb-2 bg-[#eff4ff] p-3 rounded-lg border border-[#dce9ff]">
@@ -442,7 +485,7 @@ export const CatalogueView: React.FC = () => {
           {/* Right Product Grid & Controls */}
           <main className="lg:col-span-9 flex flex-col gap-4">
             {/* Top Bar: Summary & Sort */}
-            <div className="bg-white rounded-xl p-3.5 shadow-sm border border-[#dce9ff] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="hidden lg:flex bg-white rounded-xl p-3.5 shadow-sm border border-[#dce9ff] flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <span className="font-['Space_Grotesk'] text-xs uppercase font-bold text-[#45464d]">
                   View Mode:
