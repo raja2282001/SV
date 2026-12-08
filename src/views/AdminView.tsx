@@ -1259,8 +1259,8 @@ export const AdminView: React.FC = () => {
                 </span>
               </div>
 
-              <div className="hidden sm:block bg-white rounded-xl shadow-sm border border-[#dce9ff] overflow-x-auto">
-                <table className="w-full text-left text-xs">
+              <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border border-[#dce9ff] bg-white shadow-sm">
+                <table className="w-full min-w-[900px] text-left text-xs">
                   <thead className="bg-[#eff4ff] text-[#45464d] font-['Space_Grotesk'] uppercase tracking-wider text-[11px] font-bold border-b border-[#dce9ff]">
                     <tr>
                       <th className="p-3">Received Time</th>
@@ -1331,48 +1331,6 @@ export const AdminView: React.FC = () => {
                 </table>
               </div>
 
-              <div className="flex flex-col gap-3 sm:hidden">
-                {inquiries.map(inq => (
-                  <article key={inq.id} className="min-w-0 rounded-xl border border-[#dce9ff] bg-white p-3 shadow-sm">
-                    <div className="flex items-start justify-between gap-3 border-b border-[#eff4ff] pb-2">
-                      <div className="min-w-0">
-                        <div className="break-words font-bold text-[#0b1c30]">{inq.clientName}</div>
-                        <div className="break-all font-['Space_Grotesk'] text-[11px] text-[#76777d]">{inq.clientContact}</div>
-                      </div>
-                      <time className="shrink-0 text-right font-['Space_Grotesk'] text-[10px] text-[#76777d]">{inq.receivedTime}</time>
-                    </div>
-                    <div className="py-2">
-                      <div className="break-words text-xs font-medium text-[#0b1c30]">{inq.itemOrService}</div>
-                      <div className="break-words font-['Space_Grotesk'] text-[10px] text-[#76777d]">SKU/Code: {inq.skuOrCode}</div>
-                      {inq.notes && <div className="mt-1 break-words text-[11px] italic text-[#45464d]">"{inq.notes}"</div>}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eff4ff] pt-2">
-                      <span className="min-w-0 break-words text-xs text-[#45464d]">Volume: {inq.volume}</span>
-                      <button
-                        onClick={() => updateInquiryStatus(inq.id, inq.status === 'PENDING REPLY' ? 'ADDRESSED' : 'PENDING REPLY')}
-                        className={`max-w-full break-words rounded px-2 py-1 font-['Space_Grotesk'] text-[10px] font-bold cursor-pointer transition-colors ${
-                          inq.status === 'PENDING REPLY'
-                            ? 'bg-[#fea619] text-[#684000]'
-                            : 'bg-[#eff4ff] text-[#0b1c30] border border-[#dce9ff]'
-                        }`}
-                      >
-                        {inq.status}
-                      </button>
-                      <a
-                        href={`https://wa.me/${inq.clientContact.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                          `Hello ${inq.clientName}, this is S V Copiers / Xerox regarding your inquiry on ${inq.itemOrService}. How can we assist you today?`
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded bg-[#131b2e] px-3 py-1.5 font-['Space_Grotesk'] text-xs font-semibold text-white transition-colors hover:bg-[#fea619] hover:text-[#684000]"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">chat</span>
-                        <span>WhatsApp</span>
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
             </div>
           )}
 
