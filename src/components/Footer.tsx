@@ -115,7 +115,7 @@ export const Footer: React.FC = () => {
                   onClick={() => setActiveView('home')}
                   className="hover:text-[#0b1c30] transition-colors text-left"
                 >
-                  Store Front & Overview
+                  Home
                 </button>
               </li>
               <li>
@@ -123,7 +123,15 @@ export const Footer: React.FC = () => {
                   onClick={() => setActiveView('product-catalogue')}
                   className="hover:text-[#0b1c30] transition-colors text-left"
                 >
-                  Paper Stock & Reams Catalogue
+                  Product Catalogue
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => setActiveView('printing-and-services')}
+                  className="hover:text-[#0b1c30] transition-colors text-left"
+                >
+                  Printing & Xerox Services
                 </button>
               </li>
               <li>
@@ -131,7 +139,7 @@ export const Footer: React.FC = () => {
                   onClick={() => setActiveView('categories')}
                   className="hover:text-[#0b1c30] transition-colors text-left"
                 >
-                  Stationery & Binding Supplies
+                  Categories
                 </button>
               </li>
               <li>
@@ -139,7 +147,7 @@ export const Footer: React.FC = () => {
                   onClick={() => setActiveView('about-us')}
                   className="hover:text-[#0b1c30] transition-colors text-left"
                 >
-                  Studio Equipment & Capabilities
+                  About Us
                 </button>
               </li>
               <li>

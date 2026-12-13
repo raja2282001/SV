@@ -226,12 +226,21 @@ async function deleteCatalogueDocument<T extends { id: string }>(
 
 async function refreshCatalogueFromMongo(): Promise<void> {
   if (!usingMongo) return;
-  const [products, categories] = await Promise.all([
+  // On Vercel every serverless instance keeps its own in-memory copy of the data, so
+  // re-read everything that admins can change. Otherwise an instance started before a
+  // save keeps serving (and later re-persisting) the old values after a page reload.
+  const [products, categories, services, settings, enquiries] = await Promise.all([
     ProductModel.find().exec(),
     CategoryModel.find().exec(),
+    ServiceModel.find().exec(),
+    BusinessSettingsModel.findOne({ id: 'public' }).exec(),
+    ContactEnquiryModel.find().sort({ createdAt: -1 }).exec(),
   ]);
   database.products = cleanMongoDocuments(products) as unknown as Product[];
   database.categories = cleanMongoDocuments(categories) as unknown as Category[];
+  database.services = cleanMongoDocuments(services) as unknown as Service[];
+  if (settings) database.settings = cleanMongoDocuments([settings])[0];
+  database.enquiries = cleanMongoDocuments(enquiries) as unknown as Enquiry[];
 }
 
 const app = express();
@@ -962,8 +971,19 @@ app.patch('/api/v1/admin/settings', asyncRoute(async (request, response) => {
     response.status(400).json({ error: 'Provide at least one supported settings field.' });
     return;
   }
-  database.settings = { ...database.settings, ...changes };
-  await persistDatabase();
+  if (usingMongo) {
+    // Write only the changed fields straight to MongoDB and return the stored document,
+    // so the response (and every later reload) reflects exactly what was saved.
+    const saved = await BusinessSettingsModel.findOneAndUpdate(
+      { id: 'public' },
+      { $set: changes, $setOnInsert: { ...Object.fromEntries(Object.entries(database.settings).filter(([key]) => !(key in changes) && key !== 'id')), id: 'public' } },
+      { upsert: true, new: true },
+    ).exec();
+    database.settings = cleanMongoDocuments([saved])[0];
+  } else {
+    database.settings = { ...database.settings, ...changes };
+    await persistDatabase();
+  }
   response.json({ data: database.settings });
 }));
 

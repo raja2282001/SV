@@ -1352,8 +1352,8 @@ export const AdminView: React.FC = () => {
                 </span>
               </div>
 
-              <div className="bg-white rounded-xl shadow-sm border border-[#dce9ff] overflow-hidden">
-                <table className="w-full text-left text-xs">
+              <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border border-[#dce9ff] bg-white shadow-sm">
+                <table className="w-full min-w-[900px] text-left text-xs">
                   <thead className="bg-[#eff4ff] text-[#45464d] font-['Space_Grotesk'] uppercase tracking-wider text-[11px] font-bold border-b border-[#dce9ff]">
                     <tr>
                       <th className="p-3">Received Time</th>
@@ -1423,7 +1423,11 @@ export const AdminView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+<<<<<<< HEAD
               <AdminPagination pagination={inquiryPagination} itemLabel="inquiries" />
+=======
+
+>>>>>>> b0b4a09ac0d3a0a8fc6f8dcb68df33ca673cdba3
             </div>
           )}
 
