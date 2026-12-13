@@ -6,6 +6,91 @@ import { categoryMatches } from '../lib/category';
 import { serviceImageUrl } from '../lib/image';
 import { CategoryCardSkeleton, ServiceCardSkeleton, SkeletonBlock } from '../components/LoadingSkeletons';
 
+const ADMIN_PAGE_SIZE = 10;
+
+interface PaginationState {
+  currentPage: number;
+  pageCount: number;
+  totalItems: number;
+  startItem: number;
+  endItem: number;
+  setPage: (page: number) => void;
+}
+
+function usePagination<T>(items: T[], pageSize: number): PaginationState & { pageItems: T[] } {
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
+  return {
+    currentPage,
+    pageCount,
+    totalItems: items.length,
+    startItem: items.length ? (currentPage - 1) * pageSize + 1 : 0,
+    endItem: Math.min(currentPage * pageSize, items.length),
+    setPage,
+    pageItems: items.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+  };
+}
+
+const AdminPagination: React.FC<{ pagination: PaginationState; itemLabel: string }> = ({
+  pagination,
+  itemLabel,
+}) => {
+  if (pagination.pageCount <= 1) return null;
+
+  return (
+    <nav
+      aria-label={`${itemLabel} pagination`}
+      className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-[#dce9ff] bg-white p-3.5 shadow-sm"
+    >
+      <div className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
+        Showing <span className="font-semibold text-[#0b1c30]">{pagination.startItem}-{pagination.endItem}</span>
+        {' '}of <span className="font-semibold text-[#0b1c30]">{pagination.totalItems}</span> {itemLabel}
+      </div>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          disabled={pagination.currentPage === 1}
+          onClick={() => pagination.setPage(pagination.currentPage - 1)}
+          className="flex items-center gap-1 rounded-lg border border-[#dce9ff] bg-[#eff4ff] px-2.5 py-1 text-xs text-[#0b1c30] hover:bg-[#dce9ff] disabled:opacity-40"
+        >
+          <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+          Previous
+        </button>
+        {Array.from({ length: pagination.pageCount }, (_, index) => index + 1).map(page => (
+          <button
+            key={page}
+            type="button"
+            aria-current={pagination.currentPage === page ? 'page' : undefined}
+            onClick={() => pagination.setPage(page)}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+              pagination.currentPage === page
+                ? 'bg-[#131b2e] text-white'
+                : 'border border-[#dce9ff] bg-[#eff4ff] text-[#0b1c30] hover:bg-[#dce9ff]'
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={pagination.currentPage === pagination.pageCount}
+          onClick={() => pagination.setPage(pagination.currentPage + 1)}
+          className="flex items-center gap-1 rounded-lg border border-[#dce9ff] bg-[#eff4ff] px-2.5 py-1 text-xs text-[#0b1c30] hover:bg-[#dce9ff] disabled:opacity-40"
+        >
+          Next
+          <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+        </button>
+      </div>
+    </nav>
+  );
+};
+
 export const AdminView: React.FC = () => {
   const {
     products,
@@ -25,7 +110,6 @@ export const AdminView: React.FC = () => {
     saveCategory,
     deleteCategory,
     updateRate,
-    updateAllRates,
     updateInquiryStatus,
     updateStoreConfig,
     saveService,
@@ -146,6 +230,14 @@ export const AdminView: React.FC = () => {
 
     return matchesSearch && matchesCat;
   });
+  const productPagination = usePagination(filteredProducts, ADMIN_PAGE_SIZE);
+  const categoryPagination = usePagination(categories, ADMIN_PAGE_SIZE);
+  const ratePagination = usePagination(rateCards, ADMIN_PAGE_SIZE);
+  const inquiryPagination = usePagination(inquiries, ADMIN_PAGE_SIZE);
+
+  useEffect(() => {
+    productPagination.setPage(1);
+  }, [catalogSearch, selectedCatFilter, productPagination.setPage]);
 
   const handleOpenAddModal = () => {
     setEditingProductId(null);
@@ -253,10 +345,6 @@ export const AdminView: React.FC = () => {
     } finally {
       setIsSavingProduct(false);
     }
-  };
-
-  const handleSaveRates = () => {
-    updateAllRates(editableRates);
   };
 
   const handleSaveConfig = (e: React.FormEvent) => {
@@ -807,7 +895,7 @@ export const AdminView: React.FC = () => {
                           <td className="p-3"><SkeletonBlock className="h-5 w-16 rounded-full" /></td>
                           <td className="p-3"><SkeletonBlock className="ml-auto h-6 w-20" /></td>
                         </tr>
-                      )) : filteredProducts.map(p => (
+                      )) : productPagination.pageItems.map(p => (
                         <tr
                           key={p.id}
                           className={`hover:bg-[#f8f9ff] transition-colors ${
@@ -841,6 +929,7 @@ export const AdminView: React.FC = () => {
                             <div className="flex items-center gap-1">
                               <span className="font-['Space_Grotesk'] font-bold">₹</span>
                               <input
+                                key={`${p.id}-${p.price}`}
                                 type="number"
                                 step="1"
                                 defaultValue={p.price}
@@ -918,12 +1007,16 @@ export const AdminView: React.FC = () => {
                 </div>
 
                 <div className="bg-[#eff4ff] p-3 flex items-center justify-between font-['Space_Grotesk'] text-xs text-[#45464d] border-t border-[#dce9ff]">
-                  <span>Showing {filteredProducts.length} of {products.length} Items in Verified Ahmedabad Catalog</span>
+                  <span>
+                    Showing {productPagination.startItem}-{productPagination.endItem} of {filteredProducts.length} filtered items
+                    ({products.length} total)
+                  </span>
                   <div className="flex items-center gap-1">
                     <span className="font-bold text-[#0b1c30]">Live Synchronized with Public Store</span>
                   </div>
                 </div>
               </div>
+              <AdminPagination pagination={productPagination} itemLabel="products" />
             </div>
           )}
 
@@ -951,7 +1044,7 @@ export const AdminView: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {isLoading ? Array.from({ length: 6 }, (_, index) => (
                   <CategoryCardSkeleton key={`category-skeleton-${index}`} variant="admin" />
-                )) : categories.map(cat => {
+                )) : categoryPagination.pageItems.map(cat => {
                   const activeCount = products.filter(
                     p => categoryMatches(p.category, cat.name)
                   ).length;
@@ -995,6 +1088,7 @@ export const AdminView: React.FC = () => {
                   );
                 })}
               </div>
+              <AdminPagination pagination={categoryPagination} itemLabel="categories" />
             </div>
           )}
 
@@ -1019,21 +1113,13 @@ export const AdminView: React.FC = () => {
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     <span>Add Service</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveRates}
-                    className="bg-white text-[#131b2e] px-4 py-2.5 rounded-lg font-['Space_Grotesk'] text-xs font-semibold flex items-center gap-2 border border-[#dce9ff] hover:bg-[#eff4ff] transition-all cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">save</span>
-                    <span>Save Rates</span>
-                  </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {isLoading ? Array.from({ length: 4 }, (_, index) => (
                   <ServiceCardSkeleton key={`service-skeleton-${index}`} variant="admin" />
-                )) : rateCards.map(service => (
+                )) : ratePagination.pageItems.map(service => (
                   <div
                     key={service.id}
                     className="bg-white p-4 rounded-xl shadow-sm border border-[#dce9ff] flex flex-col justify-between gap-3"
@@ -1099,6 +1185,12 @@ export const AdminView: React.FC = () => {
                               const val = parseFloat(e.target.value) || 0;
                               setEditableRates(prev => ({ ...prev, [service.id]: val }));
                             }}
+                            onBlur={() => {
+                              const rate = editableRates[service.id];
+                              if (rate !== undefined && rate !== service.rate) {
+                                void updateRate(service.id, rate);
+                              }
+                            }}
                             className="w-24 px-2 py-1 bg-white font-['Space_Grotesk'] text-base font-bold rounded border border-[#dce9ff] focus:outline-none"
                           />
                         </div>
@@ -1110,6 +1202,7 @@ export const AdminView: React.FC = () => {
                   </div>
                 ))}
               </div>
+              <AdminPagination pagination={ratePagination} itemLabel="services" />
 
               {serviceModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -1272,7 +1365,7 @@ export const AdminView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eff4ff] font-['Plus_Jakarta_Sans'] text-[#0b1c30]">
-                    {inquiries.map(inq => (
+                    {inquiryPagination.pageItems.map(inq => (
                       <tr key={inq.id} className="hover:bg-[#f8f9ff]">
                         <td className="p-3 font-['Space_Grotesk'] text-xs text-[#76777d]">
                           {inq.receivedTime}
@@ -1330,6 +1423,7 @@ export const AdminView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              <AdminPagination pagination={inquiryPagination} itemLabel="inquiries" />
             </div>
           )}
 

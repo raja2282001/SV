@@ -29,7 +29,7 @@ export const CatalogueView: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('featured');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const itemsPerPage = 12;
+  const [itemsPerPage, setItemsPerPage] = useState<number>(12);
 
   // Sync if parent changed selectedCategoryFilter
   React.useEffect(() => {
@@ -632,13 +632,31 @@ export const CatalogueView: React.FC = () => {
                 aria-label="Pagination"
                 className="bg-white rounded-xl p-3.5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 border border-[#dce9ff]"
               >
-                <div className="font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
-                  Showing{' '}
-                  <span className="font-semibold text-[#0b1c30]">
-                    {Math.min(1 + (currentPage - 1) * itemsPerPage, sortedProducts.length)} -{' '}
-                    {Math.min(currentPage * itemsPerPage, sortedProducts.length)}
-                  </span>{' '}
-                  of <span className="font-semibold text-[#0b1c30]">{sortedProducts.length}</span> catalogue items
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 font-['Plus_Jakarta_Sans'] text-xs text-[#45464d]">
+                  <div>
+                    Showing{' '}
+                    <span className="font-semibold text-[#0b1c30]">
+                      {Math.min(1 + (currentPage - 1) * itemsPerPage, sortedProducts.length)} -{' '}
+                      {Math.min(currentPage * itemsPerPage, sortedProducts.length)}
+                    </span>{' '}
+                    of <span className="font-semibold text-[#0b1c30]">{sortedProducts.length}</span> catalogue items
+                  </div>
+                  <label htmlFor="catalog-page-size" className="flex items-center gap-2 whitespace-nowrap">
+                    Items per page
+                    <select
+                      id="catalog-page-size"
+                      value={itemsPerPage}
+                      onChange={event => {
+                        setItemsPerPage(Number(event.target.value));
+                        setCurrentPage(1);
+                      }}
+                      className="rounded-lg border border-[#dce9ff] bg-[#eff4ff] px-2 py-1 font-['Space_Grotesk'] text-xs font-semibold text-[#0b1c30] focus:outline-none"
+                    >
+                      <option value={12}>12</option>
+                      <option value={24}>24</option>
+                      <option value={48}>48</option>
+                    </select>
+                  </label>
                 </div>
 
                 <div className="flex items-center gap-1">
