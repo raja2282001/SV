@@ -1423,11 +1423,7 @@ export const AdminView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-<<<<<<< HEAD
               <AdminPagination pagination={inquiryPagination} itemLabel="inquiries" />
-=======
-
->>>>>>> b0b4a09ac0d3a0a8fc6f8dcb68df33ca673cdba3
             </div>
           )}
 
