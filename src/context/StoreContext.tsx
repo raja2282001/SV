@@ -124,7 +124,6 @@ interface StoreContextType {
   saveService: (service: Omit<PrintingRateCard, 'id' | 'serviceId'>, id?: string) => Promise<boolean>;
   deleteService: (id: string) => Promise<boolean>;
   updateRate: (id: string, newRate: number) => Promise<void>;
-  updateAllRates: (updatedRates: Record<string, number>) => Promise<void>;
   addInquiry: (inquiry: Omit<CustomerInquiry, 'id' | 'receivedTime' | 'status'>) => Promise<boolean>;
   updateInquiryStatus: (id: string, status: CustomerInquiry['status']) => Promise<void>;
   updateStoreConfig: (newConfig: Partial<StoreConfig>) => Promise<void>;
@@ -603,19 +602,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  const updateRate = (id: string, newRate: number) => updateAllRates({ [id]: newRate });
-
-  const updateAllRates = (updatedRates: Record<string, number>) =>
+  const updateRate = (id: string, newRate: number) =>
     runAdminMutation(async () => {
-      await Promise.all(rateCards.flatMap((service) => {
-        const price = updatedRates[service.id] ?? updatedRates[service.serviceId];
-        if (price === undefined) return [];
-        return [apiRequest(`/admin/services/${encodeURIComponent(service.serviceId)}`, {
-          method: 'PUT',
-          body: JSON.stringify({ price }),
-        }, adminToken || undefined)];
-      }));
-    }, 'Printing rates saved to the server.');
+      await apiRequest(`/admin/services/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ price: newRate }),
+      }, adminToken || undefined);
+    }, 'Printing rate updated.');
 
   const addInquiry = async (
     inquiry: Omit<CustomerInquiry, 'id' | 'receivedTime' | 'status'>,
@@ -709,7 +702,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       saveService,
       deleteService,
       updateRate,
-      updateAllRates,
       addInquiry,
       updateInquiryStatus,
       updateStoreConfig,
