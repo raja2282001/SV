@@ -201,13 +201,13 @@ export const AdminView: React.FC = () => {
   }, [storeConfig]);
 
   useEffect(() => {
-    if (!isModalOpen && !serviceModalOpen) return;
+    if (!isModalOpen && !serviceModalOpen && !isNewCategoryModal) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [isModalOpen, serviceModalOpen]);
+  }, [isModalOpen, serviceModalOpen, isNewCategoryModal]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1286,7 +1286,7 @@ export const AdminView: React.FC = () => {
                           className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]"
                         />
                         <span className="mt-1 block text-[11px] font-normal text-[#76777d]">
-                          Paste a direct image URL to preview it. Use the optional link below for the destination customers visit.
+                          Paste a direct image URL to preview it.
                         </span>
                         <div className="mt-2 flex items-center gap-3">
                           <input
@@ -1312,13 +1312,6 @@ export const AdminView: React.FC = () => {
                             className="mt-3 h-20 w-20 rounded-lg border border-[#dce9ff] bg-[#eff4ff] object-contain"
                           />
                         )}
-                      </label>
-                      <label className="text-xs font-bold text-[#45464d] sm:col-span-2">
-                        Optional link URL (opens when customers select the service image)
-                        <input type="url" maxLength={2000} value={serviceLinkUrl} onChange={event => setServiceLinkUrl(event.target.value)} placeholder="https://..." className="mt-1 w-full rounded-lg border border-[#dce9ff] bg-[#f8f9ff] p-2.5 text-sm font-normal text-[#0b1c30]" />
-                        <span className="mt-1 block text-[11px] font-normal text-[#76777d]">
-                          If this is a direct image URL and no Service Image is set, it will also be previewed and shown on the service card.
-                        </span>
                       </label>
                     </div>
 
