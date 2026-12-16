@@ -25,12 +25,12 @@ const MainContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#f8f9ff] text-[#0b1c30] font-['Plus_Jakarta_Sans']">
       <Header />
 
-      {isLoading && (
+      {activeView !== 'home' && isLoading && (
         <div role="status" className="bg-[#eff4ff] px-4 py-2 text-center text-sm text-[#45464d]">
           Loading catalogue data from the server…
         </div>
       )}
-      {apiError && (
+      {activeView !== 'home' && apiError && (
         <div role="alert" className="bg-red-50 px-4 py-3 text-center text-sm text-red-800">
           Could not load live data from the server: {apiError}
         </div>
